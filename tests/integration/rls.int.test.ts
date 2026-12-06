@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { admin, anonUser, anonVisitor, insertFind, memberClient, resetDb, type Member } from "./helpers";
 
-const TABLES = ["members", "devices", "invites", "finds", "find_photos", "find_state", "needs", "yotis_events"];
+const TABLES = ["board_pulse", "members", "devices", "invites", "finds", "find_photos", "find_state", "needs", "yotis_events"];
 const OWNER_ONLY = ["devices", "invites", "yotis_events"];
 
 let owner: Member, dana: Member, shownId: string, hiddenId: string;
@@ -75,5 +75,17 @@ describe("revocation", () => {
     for (const t of ["finds", "members", "needs"]) {
       expect((await m.client.from(t).select("*")).data ?? [], t).toEqual([]);
     }
+  });
+});
+
+describe("board_pulse", () => {
+  it("members read it, strangers don't; a hide bumps it", async () => {
+    const before = (await dana.client.from("board_pulse").select("at").single()).data!.at;
+    expect((await anonVisitor().from("board_pulse").select("at")).data ?? []).toEqual([]);
+    expect(((await (await anonUser()).from("board_pulse").select("at")).data ?? [])).toEqual([]);
+    await admin().from("finds").update({ on_board: false }).eq("source_id", shownId);
+    const after = (await dana.client.from("board_pulse").select("at").single()).data!.at;
+    expect(new Date(after).getTime()).toBeGreaterThan(new Date(before).getTime());
+    await admin().from("finds").update({ on_board: true }).eq("source_id", shownId);
   });
 });

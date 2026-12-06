@@ -182,7 +182,7 @@ dt{color:var(--mut)}dd{margin:0}
 .drop{flex:none;position:relative;display:inline-flex;align-items:center}
 .drop select{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;height:36px;padding-inline:14px 30px;font:inherit;font-size:14px;cursor:pointer}
 .drop.on select{background:var(--btn);color:var(--btnInk);border-color:var(--btn)}
-.drop::after{content:"";position:absolute;inset-inline-end:13px;top:50%;width:6px;height:6px;border-inline-end:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.drop::after{content:"";position:absolute;inset-inline-end:13px;top:50%;width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-70%) rotate(45deg);pointer-events:none}
 .drop.on::after{color:var(--btnInk)}
 .clear{flex:none;border:0;background:none;color:var(--mut);text-decoration:underline;font-size:14px;min-height:36px;padding:0 6px;cursor:pointer}
 .ph-hint{position:absolute;bottom:10px;inset-inline-start:10px;background:rgba(0,0,0,.55);color:#fff;border-radius:6px;padding:1px 6px;font-size:11px}

@@ -1,0 +1,169 @@
+// Two-roommate walkthrough against the LOCAL app (npm run dev + npm run seed:local).
+// Usage: node --env-file=.env.local scripts/e2e-demo.mjs [screenshot-dir]
+import { createHash, randomBytes } from "node:crypto";
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright"); // preinstalled globally; never installed here
+import { createClient } from "@supabase/supabase-js";
+
+const BASE = process.env.APP_URL ?? "http://127.0.0.1:3000";
+const OUT = process.argv[2] ?? "/tmp";
+const sbUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+if (!sbUrl?.startsWith("http://127.0.0.1") || !BASE.startsWith("http://127.0.0.1")) throw new Error("local only");
+const admin = createClient(sbUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+const KEY = process.env.YOTIS_API_KEY;
+
+let fails = 0;
+const check = (name, ok, extra = "") => {
+  console.log(`${ok ? "PASS" : "FAIL"} ${name}${extra ? ` (${extra})` : ""}`);
+  if (!ok) fails++;
+};
+const invite = async (owner = false) => {
+  const token = randomBytes(24).toString("hex");
+  const { error } = await admin.from("invites").insert({ token_hash: createHash("sha256").update(token).digest("hex"), is_owner_invite: owner, expires_at: new Date(Date.now() + 3600e3).toISOString() });
+  if (error) throw error;
+  return token;
+};
+const yotis = (id, body, method = "PUT") =>
+  fetch(`${BASE}/api/yotis/finds/${id}`, { method, headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
+
+// clean slate for people (finds stay from the seed)
+await admin.from("find_state").delete().neq("source_id", "");
+await admin.from("invites").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+await admin.from("devices").delete().neq("member_id", "00000000-0000-0000-0000-000000000000");
+await admin.from("members").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+
+const browser = await chromium.launch();
+const ctxOpts = { viewport: { width: 360, height: 800 }, locale: "he-IL", timezoneId: "Asia/Jerusalem" };
+const [ya, no] = await Promise.all([browser.newContext(ctxOpts), browser.newContext(ctxOpts)]);
+const Y = await ya.newPage();
+const N = await no.newPage();
+const shot = (p, name) => p.screenshot({ path: `${OUT}/${name}.png` });
+
+async function join(page, token, name) {
+  await page.goto(`${BASE}/join/${token}`);
+  await page.getByLabel("איך קוראים לך?").fill(name);
+  await page.getByRole("button", { name: "כניסה ללוח" }).click();
+  await page.waitForURL(`${BASE}/`);
+  await page.locator(".bar").waitFor();
+}
+
+// 0. no session → private notice, no data
+const anon = await (await browser.newContext(ctxOpts)).newPage();
+await anon.goto(BASE);
+await anon.locator("text=האתר פרטי").waitFor({ timeout: 10000 }).catch(() => {});
+check("visitor sees the private notice only", (await anon.locator("text=האתר פרטי").count()) === 1 && (await anon.locator(".cardx").count()) === 0);
+await shot(anon, "00-private");
+
+// 1-2. join
+await join(Y, await invite(true), "יותם");
+await join(N, await invite(false), "נועה");
+check("both joined and see the board", (await Y.locator(".cardx").count()) > 5 && (await N.locator(".cardx").count()) > 5);
+await shot(N, "01-board-cards");
+
+// 3. photos render
+const w = await Y.locator(".cardx .ph img").first().evaluate((img) => (img.complete ? img.naturalWidth : new Promise((r) => (img.onload = () => r(img.naturalWidth)))));
+check("a photo <img> renders", w > 0, `naturalWidth=${w}`);
+
+// 4. Yotam claims; Noa sees it live
+const lampCardY = Y.locator(".cardx", { hasText: "מנורת עמידה" });
+await lampCardY.getByRole("button", { name: "אני על זה" }).click();
+await lampCardY.locator(".taken.mine").waitFor({ timeout: 5000 });
+const t0 = Date.now();
+let live = true;
+try {
+  await N.locator(".cardx", { hasText: "מנורת עמידה" }).locator("text=יותם על זה").waitFor({ timeout: 3500 });
+} catch {
+  live = false;
+}
+check("realtime: Noa sees 'יותם על זה' within 3.5 s", live, `${Date.now() - t0} ms`);
+await shot(N, "02-noa-sees-claim");
+
+// 5. tabs
+await N.getByRole("tab", { name: /שלי/ }).click();
+check("Noa's שלי is empty", (await N.locator(".empty", { hasText: "עוד לא לקחת כלום" }).count()) === 1);
+await N.getByRole("tab", { name: /פנוי/ }).click();
+check("פנוי hides the claimed lamp", (await N.locator(".cardx", { hasText: "מנורת עמידה" }).count()) === 0);
+await N.getByRole("tab", { name: /הכל/ }).click();
+
+// 5b. owner add-ons: date window + dropdowns
+await N.getByLabel("מתי עלתה המודעה").selectOption("week");
+const weekTitles = await N.locator(".cardx h2").allTextContents();
+check("date filter 'בשבוע האחרון' drops the month-old rug and the 7-day washer, keeps the new mirror",
+  weekTitles.some((t) => /מראה/.test(t)) && !weekTitles.some((t) => /שטיח|מכונת כביסה/.test(t)), weekTitles.length + " finds");
+await shot(N, "03-filter-week");
+await N.getByRole("button", { name: "ניקוי" }).click();
+await N.getByLabel("קטגוריה").selectOption("kitchen");
+const kitchen = await N.locator(".cardx h2").allTextContents();
+check("category dropdown = kitchen", kitchen.length === 2 && kitchen.every((t) => /מקרר|מיקרוגל/.test(t)));
+await N.getByLabel("מחיר").selectOption("0");
+check("price 'רק חינם' + kitchen → empty with a clear hint", (await N.locator(".empty", { hasText: "אין תוצאות" }).count()) === 1);
+await N.getByRole("button", { name: "ניקוי" }).click();
+await N.getByLabel("מיון", { exact: true }).selectOption("worth");
+check("sort by worth puts the 10/10 turntable first", /פטיפון/.test(await N.locator(".cardx h2").first().textContent()));
+await N.getByLabel("מיון", { exact: true }).selectOption("newest");
+
+// 6. both claim the same find at once
+const mirror = (p) => p.locator(".cardx", { hasText: "מראה גדולה" }).getByRole("button", { name: "אני על זה" });
+await Promise.all([mirror(Y).click(), mirror(N).click()]);
+await Y.waitForTimeout(1500);
+const { data: ms } = await admin.from("find_state").select("claimed_by").eq("source_id", "sample-mirror");
+check("double claim: exactly one holder", ms?.length === 1 && !!ms[0].claimed_by);
+
+// 7. YOTIS end to end
+const t = (min) => new Date(Date.now() + min * 60e3).toISOString();
+await yotis("e2e-desk", { title: "דוגמה · שולחן כתיבה לבן", category: "bedrooms", price_ils: 200, city: "תל אביב", area: "tel_aviv", listing_url: "https://www.agora.co.il/sample/desk", source_site: "דוגמה", yotis_updated_at: t(1), listed_at: t(0) });
+await N.locator(".cardx", { hasText: "שולחן כתיבה" }).waitFor({ timeout: 5000 }).then(() => check("YOTIS PUT appears live", true), () => check("YOTIS PUT appears live", false));
+await N.locator(".cardx", { hasText: "שולחן כתיבה" }).getByRole("button", { name: "אני על זה" }).click();
+await N.locator(".cardx", { hasText: "שולחן כתיבה" }).locator(".taken.mine").waitFor();
+await yotis("e2e-desk", { title: "דוגמה · שולחן כתיבה לבן", category: "bedrooms", price_ils: 150, city: "תל אביב", area: "tel_aviv", listing_url: "https://www.agora.co.il/sample/desk", source_site: "דוגמה", yotis_updated_at: t(2), listed_at: t(0) });
+await Y.waitForTimeout(1500);
+const desk = N.locator(".cardx", { hasText: "שולחן כתיבה" });
+check("new price, same card, claim kept", (await desk.count()) === 1 && (await desk.locator(".price").textContent()) === "₪150" && (await desk.locator(".taken.mine").count()) === 1);
+await fetch(`${BASE}/api/yotis/finds/e2e-desk?at=${encodeURIComponent(t(3))}`, { method: "DELETE", headers: { authorization: `Bearer ${KEY}` } });
+await Y.waitForTimeout(1500);
+check("hidden by YOTIS → gone from the board", (await N.locator(".cardx", { hasText: "שולחן כתיבה" }).count()) === 0);
+await yotis("e2e-desk", { title: "דוגמה · שולחן כתיבה לבן", category: "bedrooms", price_ils: 150, city: "תל אביב", area: "tel_aviv", listing_url: "https://www.agora.co.il/sample/desk", source_site: "דוגמה", yotis_updated_at: t(4), on_board: true });
+await Y.waitForTimeout(1500);
+check("re-shown → back with the claim", (await N.locator(".cardx", { hasText: "שולחן כתיבה" }).locator(".taken.mine").count()) === 1);
+
+// 8. the sheet + viewer
+await N.locator(".cardx", { hasText: "ספת שלושה" }).locator(".body").click();
+await N.locator(".sheet.on h3").waitFor();
+await N.waitForTimeout(500);
+check("sheet keeps found ≠ confirmed apart", (await N.locator(".sheet.on", { hasText: "לא אושר מול המוכר" }).count()) === 1);
+await shot(N, "04-sheet");
+await N.keyboard.press("Escape").catch(() => {});
+await N.locator(".scrim.on").click({ position: { x: 10, y: 10 } });
+await N.locator(".cardx", { hasText: "ספת שלושה" }).locator(".ph").click();
+await N.locator(".viewer.on").waitFor();
+await N.waitForTimeout(500);
+await shot(N, "05-viewer");
+await N.keyboard.press("Escape");
+check("viewer closes with Esc", (await N.locator(".viewer.on").count()) === 0);
+
+// 9. modes, long title, no horizontal scroll
+await yotis("e2e-long", { title: "דוגמה · " + "ארון בגדים גדול עם מראה ".repeat(6).slice(0, 130), category: "bedrooms", listing_url: "https://www.agora.co.il/sample/long", source_site: "דוגמה", yotis_updated_at: t(5) });
+await Y.waitForTimeout(1500);
+for (const mode of ["רשת", "רשימה", "כרטיסים"]) {
+  await N.getByRole("button", { name: mode }).click();
+  const sw = await N.evaluate(() => document.documentElement.scrollWidth);
+  check(`mode ${mode}: no horizontal scroll`, sw <= 360, `scrollWidth=${sw}`);
+  await shot(N, `06-mode-${mode === "רשת" ? "grid" : mode === "רשימה" ? "list" : "cards"}`);
+}
+
+// 10. pickup + owner
+await Y.goto(`${BASE}/pickup`);
+check("pickup groups claimed finds", (await Y.locator(".group").count()) >= 1);
+await shot(Y, "07-pickup");
+await Y.goto(`${BASE}/owner`);
+check("owner page renders for the owner", (await Y.locator("h1", { hasText: "ניהול" }).count()) === 1);
+await Y.getByRole("button", { name: "יצירת קישור לשותף חדש" }).click();
+await Y.locator(".link").waitFor();
+check("owner invite link shown once", /\/join\/[0-9a-f]{48}$/.test((await Y.locator(".link").textContent()) ?? ""));
+await shot(Y, "08-owner");
+await N.goto(`${BASE}/owner`);
+check("a roommate can't open the owner page", (await N.locator("text=רק מנהל הלוח").count()) === 1);
+
+await browser.close();
+console.log(fails ? `\n${fails} FAILED` : "\nALL PASS");
+process.exit(fails ? 1 : 0);

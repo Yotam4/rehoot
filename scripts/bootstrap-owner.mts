@@ -1,5 +1,5 @@
 // Prints the FIRST owner's invite link to stdout, once. Run by the owner on their own machine:
-//   NEXT_PUBLIC_SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… APP_URL=https://… npx tsx scripts/bootstrap-owner.ts
+//   NEXT_PUBLIC_SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… APP_URL=https://… npx tsx scripts/bootstrap-owner.mts
 // Never writes a file or a log. Refused once an owner exists.
 import { createClient } from "@supabase/supabase-js";
 

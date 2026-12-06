@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Board } from "@/components/board/Board";
+import { BoardProvider } from "@/components/board/BoardProvider";
 import { BottomNav } from "@/components/BottomNav";
 import { PrivateNotice } from "@/components/PrivateNotice";
 import { loadBoard } from "@/lib/board/load";
@@ -22,7 +23,9 @@ async function BoardPage() {
   return (
     <>
       <main className="app">
-        <Board {...data} me={me.member} nowIso={new Date().toISOString()} />
+        <BoardProvider finds={data.finds} members={data.members} needs={data.needs} me={me.member} nowIso={new Date().toISOString()}>
+          <Board finds={data.finds} capped={data.capped} />
+        </BoardProvider>
       </main>
       <BottomNav isOwner={me.member.is_owner} />
     </>

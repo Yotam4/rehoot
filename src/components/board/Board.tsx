@@ -1,19 +1,14 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
-import { browserClient } from "@/lib/supabase/browser";
+import { useState } from "react";
 import { applyView, counts, DEFAULT_VIEW, isFiltered, type Chip, type Since, type Sort, type Tab, type View } from "@/lib/board/filters";
-import type { BoardFind, Member, Need } from "@/lib/board/types";
+import type { BoardFind } from "@/lib/board/types";
 import { useStored } from "@/lib/useStored";
 import { Avatar } from "@/components/Avatar";
-import { Ctx, type BoardCtx } from "./context";
+import { useBoard } from "./context";
 import { FilterBar, SINCES, SORTS } from "./FilterBar";
 import { FindCard } from "./FindCard";
 import { FindRow } from "./FindRow";
-import { FindSheet } from "./FindSheet";
 import { FindTile } from "./FindTile";
-import { PhotoViewer, type ViewerState } from "./PhotoViewer";
 
 type Mode = "cards" | "grid" | "list";
 const MODES: [Mode, string, React.ReactNode][] = [
@@ -40,57 +35,15 @@ const EMPTY: Partial<Record<Tab, [string, string]>> = {
   free: ["כל המציאות תפוסות", "כשיותיס ימצא משהו חדש, הוא יופיע כאן."],
 };
 
-export function Board({ finds, members, needs, me, capped, nowIso }: { finds: BoardFind[]; members: Member[]; needs: Need[]; me: Member; capped: boolean; nowIso: string }) {
-  const router = useRouter();
+/** The board list: tabs, chips, the date sort + dropdown filters, 3 view modes. Sits inside <BoardProvider>. */
+export function Board({ finds, capped }: { finds: BoardFind[]; capped: boolean }) {
+  const { me, needs, now } = useBoard();
   const [mode, setMode] = useStored<Mode>("mode", "cards", ["cards", "grid", "list"]);
   const [sort, setSort] = useStored<Sort>("sort", "newest", SORTS.map(([v]) => v));
   const [since, setSince] = useStored<Since>("since", "any", SINCES.map(([v]) => v));
   const [rest, setRest] = useState<Omit<View, "sort" | "since">>(DEFAULT_VIEW);
   const [archive, setArchive] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [viewer, setViewer] = useState<ViewerState>(null);
   const view: View = { ...rest, sort, since };
-  const now = useMemo(() => new Date(nowIso), [nowIso]);
-
-  // Realtime: any change to finds/claims/photos → one debounced server refresh (P9: never a storm).
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const refresh = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => router.refresh(), 400);
-  }, [router]);
-  useEffect(() => {
-    const sb = browserClient();
-    const ch = sb.channel("board");
-    for (const table of ["finds", "find_state", "find_photos"]) ch.on("postgres_changes", { event: "*", schema: "public", table }, refresh);
-    ch.subscribe();
-    return () => {
-      if (timer.current) clearTimeout(timer.current);
-      sb.removeChannel(ch);
-    };
-  }, [refresh]);
-
-  // A find that left the board while its sheet was open (hidden by YOTIS): close it and say so.
-  const openFind = openId ? (finds.find((f) => f.source_id === openId) ?? null) : null;
-  const lostOpen = !!openId && !openFind;
-  useEffect(() => {
-    if (!lostOpen) return;
-    toast("המציאה הזאת כבר לא בלוח");
-    const t = setTimeout(() => setOpenId(null), 0);
-    return () => clearTimeout(t);
-  }, [lostOpen]);
-
-  const ctx: BoardCtx = useMemo(
-    () => ({
-      me,
-      members,
-      needs,
-      now,
-      refresh,
-      open: setOpenId,
-      view: (id, index, from) => setViewer({ id, index, from }),
-    }),
-    [me, members, needs, now, refresh],
-  );
 
   const visible = applyView(finds, view, { me: me.id, needs, now, archive });
   const cnt = counts(finds, me.id);
@@ -110,10 +63,9 @@ export function Board({ finds, members, needs, me, capped, nowIso }: { finds: Bo
   const toggleChip = (c: Chip) => setRest((v) => ({ ...v, chips: v.chips.includes(c) ? v.chips.filter((x) => x !== c) : [...v.chips, c] }));
   const empty = filtered ? (["אין תוצאות", "נסו לנקות את הסינון."] as const) : (EMPTY[view.tab] ?? (["אין עדיין מציאות", "כשיותיס ימצא משהו, הוא יופיע כאן."] as const));
   const Item = mode === "grid" ? FindTile : mode === "list" ? FindRow : FindCard;
-  const viewerFind = viewer ? (finds.find((f) => f.source_id === viewer.id) ?? null) : null;
 
   return (
-    <Ctx.Provider value={ctx}>
+    <>
       <div className="top">
         <div className="brand">
           <h1>מציאות לדירה</h1>
@@ -186,8 +138,6 @@ export function Board({ finds, members, needs, me, capped, nowIso }: { finds: Bo
       >
         {archive ? "חזרה ללוח" : "ארכיון: נאספו ולא רלוונטיים"}
       </button>
-      <FindSheet find={openFind} onClose={() => setOpenId(null)} />
-      <PhotoViewer find={viewerFind} state={viewer} onClose={() => setViewer(null)} />
-    </Ctx.Provider>
+    </>
   );
 }

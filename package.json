@@ -11,7 +11,8 @@
     "test:int": "vitest run -c vitest.int.config.ts",
     "db:start": "supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit",
     "db:reset": "supabase db reset",
-    "bootstrap:owner": "tsx scripts/bootstrap-owner.ts"
+    "bootstrap:owner": "tsx scripts/bootstrap-owner.mts",
+    "seed:local": "tsx --env-file=.env.local scripts/seed-local.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

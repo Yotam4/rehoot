@@ -35,16 +35,15 @@ const AREAS: Opt<Area | "any"> = [["any", "כל האזורים"], ...(Object.ent
 
 function Drop<T extends string>({ label, value, options, onChange, on }: { label: string; value: T; options: Opt<T>; onChange: (v: T) => void; on: boolean }) {
   return (
-    <label className={`drop${on ? " on" : ""}`}>
-      <span className="sr">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value as T)}>
+    <span className={`drop${on ? " on" : ""}`}>
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}>
         {options.map(([v, l]) => (
           <option key={v} value={v}>
             {l}
           </option>
         ))}
       </select>
-    </label>
+    </span>
   );
 }
 
