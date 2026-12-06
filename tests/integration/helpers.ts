@@ -15,6 +15,18 @@ function local(): Env {
 }
 
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+/** Points the app's server modules (adminClient, routes) at the local stack. */
+export function setLocalEnv(yotisKey = "test-yotis-key-0123456789abcdef") {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = local().url;
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = local().anon;
+  process.env.SUPABASE_SERVICE_ROLE_KEY = local().service;
+  process.env.YOTIS_API_KEY = yotisKey;
+  process.env.PHOTO_FETCH_ALLOWLIST = "cdn.agora.co.il";
+  return yotisKey;
+}
+export const localUrl = () => local().url;
+export const localAnonKey = () => local().anon;
+
 export const admin = (): SupabaseClient => createClient(local().url, local().service, opts);
 export const anonVisitor = (): SupabaseClient => createClient(local().url, local().anon, opts);
 
