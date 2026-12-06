@@ -95,8 +95,10 @@ Each item is **either** `{"url": "https://cdn.agora.co.il/…"}` **or** `{"data"
   so these were not used.
 - If none of the photos you send can be used, the find keeps the photos it already has.
   `"photos": []` clears them; leaving `photos` out keeps them.
-- In free text, write dates with a 4-digit year (`02.12.2026`). A run of digits shaped like a phone
-  number (`03-12-26`, `054…`) is refused as `phone`.
+- Any digits that join (across spaces, dots, dashes, slashes, brackets) into an Israeli phone
+  number — 10 digits starting 05/07, 9 starting 02/03/04/08/09, or +972 — are refused as `phone`,
+  even when they are a model code or sizes in metres (`0.80/0.60/0.45`). Write sizes in cm
+  (`80×60×45`) and dates with a 4-digit year (`02.12.2026`).
 
 ## 5. Needs (the checklist snapshot)
 

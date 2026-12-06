@@ -8,21 +8,36 @@ const CHAT_LINK = /(?:wa\.me|whatsapp\.com|t\.me\/|telegram\.me|m\.me\/|messenge
 // Invisible marks a copied number can carry (zero-width, bidi marks/isolates, BOM): removed before
 // scanning so "054\u200F-1234567" is still a phone number.
 const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
-// Phones are found as DIGIT RUNS, not by spelling: digit groups joined across any separator
-// (space . - – — / parentheses), then an Israeli phone shape with only digit boundaries. Whatever
-// glues to the number ("טל.054…", "tel054…", "WA054…") or splits it ("03-61-23-456", "054–123–4567",
-// "054/1234567") can't hide it. Refusing a borderline find costs YOTIS a rephrase; a leaked number
-// can't be taken back — so this errs toward refusing (round 3 redesign).
-const SEPS = "\\s.\\-\u2010-\u2015\u2212/()";
-const JOIN = new RegExp(`(\\d)[${SEPS}]+(?=[\\d+])`, "g");
-const PHONE = /(?<!\d)(?:\+?972|00972|0)(?:5\d|7\d|[2-489])\d{7}(?!\d)/;
+// Phones are found in DIGIT RUNS, not by spelling. A run is digit groups joined by separators
+// (space/newline . , - – — / ( ) _ * | · •). Every consecutive window of a run's groups is tested
+// against an anchored Israeli phone shape, so neither what glues to a number ("טל.054…", "tel054…")
+// nor how it is split ("03-61-23-456", "054–123–4567") nor a number beside it ("מחיר 300 054-…",
+// "054-1234567 3 כיסאות") can hide it. Refusing a borderline find costs YOTIS a rephrase; a leaked
+// number can't be taken back — so this errs toward refusing (review rounds 3–4).
+const SEPS = "\\s.,\\-\u2010-\u2015\u2212\uFF0D/\uFF0F()_*|\u00B7\u2022";
+const RUN = new RegExp(`\\+?\\d+(?:[${SEPS}]+\\+?\\d+)*`, "g");
+const GROUP = /\+?\d+/g;
+// 0XX… / +972 / 00972 — mobile and VoIP 10 digits, landline 9 ("+972 (0)54…" is caught by the
+// window that starts at its "0")
+const SHAPE = /^(?:(?:\+|00)?972|0)(?:5\d|7\d|[2-489])\d{7}$/;
 // Only UNAMBIGUOUS dates and times are blanked first (valid day/month, a 19xx/20xx year, not running
-// on into more digits; H:MM), so "פורסם 02.12.2024 3 כיסאות" isn't read as 021220243. "03-12-26"
-// (2-digit year) is not blanked: it is the same shape as a landline written in pairs.
+// on into more digits; H:MM), so "פורסם 02.12.2024 3 כיסאות" isn't read as 021220243.
 const DATES = /(?<!\d)(?:0?[1-9]|[12]\d|3[01])([./-])(?:0?[1-9]|1[0-2])\1(?:19|20)\d{2}(?![./\-]?\d)|(?<!\d)(?:[01]?\d|2[0-3]):[0-5]\d(?!\d)/g;
+// Arabic-Indic, Persian and full-width digits read as 0–9.
+const toAscii = (t: string) => t.replace(/[\u0660-\u0669\u06F0-\u06F9\uFF10-\uFF19]/g, (c) => String((c.charCodeAt(0) & 0xf) % 10));
 
 export function hasPhone(text: string): boolean {
-  return PHONE.test(text.replace(DATES, " ").replace(JOIN, "$1"));
+  for (const run of toAscii(text).replace(DATES, " ").match(RUN) ?? []) {
+    const groups = run.match(GROUP)!;
+    for (let i = 0; i < groups.length; i++) {
+      let w = "";
+      for (let j = i; j < groups.length && w.length <= 14; j++) {
+        w += groups[j];
+        if (SHAPE.test(w)) return true;
+      }
+    }
+  }
+  return false;
 }
 
 const PATTERNS: [PiiKind, RegExp][] = [
