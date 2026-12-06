@@ -295,3 +295,7 @@ sample finds** ("דוגמה"). Nothing is called live until verified live.
 ## 11. Later (not v1)
 
 - "Our measurements" + automatic fit checks (doorway, elevator, each roommate's car).
+- Real pickup location (owner, 2026-12-06): when a seller lists a precise location, or YOTIS finds
+  it, store it so a "where is it" view and a navigation button can use it. This crosses the v1
+  privacy line (exact addresses never reach the board), so it needs its own design: who may see
+  it, whether it is shown only to the claimant, and how it is removed after pickup.
