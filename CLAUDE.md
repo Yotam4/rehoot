@@ -25,7 +25,7 @@ npm run test:int      # integration tests against the local stack
 2. **One writer per table.** `finds`, `find_photos`, `needs`: YOTIS only, through
    service-role RPCs (`yotis_*`). `find_state`: roommates only, through security-definer RPCs
    (`claim_find`, `release_find`, `set_*`). Clients never write tables directly.
-3. **`src/lib/schemas.ts` + `src/lib/piiGuard.ts`** are the one input contract for YOTIS.
+3. **`src/lib/yotis/schema.ts` + `src/lib/yotis/piiGuard.ts`** are the one input contract for YOTIS.
    Every field YOTIS sends passes zod `.strict()` and the PII guard before it is stored.
 
 ## Hard rules
