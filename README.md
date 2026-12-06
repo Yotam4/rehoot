@@ -12,13 +12,15 @@ four of us decide who takes what. Hebrew, RTL, mobile first.
 
 ```bash
 npm install
-cp .env.example .env.local   # fill from `npx supabase status` (never commit)
 npm run db:start
 npm run db:reset
-npm run dev
+# .env.local from `npx supabase status` (never commit; names in .env.example)
+npm run build && npx next start -H 127.0.0.1 -p 3000
+npm run seed:local
 ```
 
 Checks: `npx tsc --noEmit && npm test && npm run lint && npm run build`, then
 `npm run test:int` with the local stack running.
 
-Docs: `docs/setup.md` (owner setup), `docs/handoff-yotis.md` (the API contract for YOTIS).
+Docs: `docs/setup.md` (owner setup), `docs/handoff-yotis.md` (the API contract for YOTIS),
+`docs/yotis-agent-prompt.md` (instructions to paste into YOTIS), `docs/INVARIANTS.md`, `docs/DECISIONS.md`.

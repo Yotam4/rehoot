@@ -1,0 +1,153 @@
+# YOTIS handoff: posting to מציאות לדירה
+
+Everything YOTIS needs to put finds on the roommates' board. The ready-to-paste agent
+instructions are in [`yotis-agent-prompt.md`](./yotis-agent-prompt.md); this page is the reference
+behind them. Machine-readable contract: `GET <APP_URL>/api/yotis/openapi.json` (OpenAPI 3.1,
+import it as a ChatGPT Action).
+
+## 1. Access
+
+| What | Value |
+| --- | --- |
+| Base URL | `APP_URL`: the Vercel URL of the `rehoot` project, e.g. `https://rehoot.vercel.app` |
+| Auth | `Authorization: Bearer <YOTIS_API_KEY>` on every call |
+| Key | The owner generates it once (`openssl rand -hex 32`), stores it as `YOTIS_API_KEY` in the Vercel project's env vars, and pastes the same value into the ChatGPT Action's **API Key → Bearer** field. It is never committed, never posted in a chat, never in Notion. Rotate it by changing both places. |
+| OpenAPI | `<APP_URL>/api/yotis/openapi.json` (public; it has no data) |
+
+A wrong or missing key → `401 {"error":"unauthorized"}` and nothing changes.
+
+## 2. The calls
+
+| Call | When | Body |
+| --- | --- | --- |
+| `PUT /api/yotis/finds/{sourceId}` | A new find you want on the board, or **any** change to one (price, photos, scores, "still live") | a Find (section 3) |
+| `PUT /api/yotis/finds/{sourceId}` with `"on_board": false` | The listing is gone, sold, or no longer worth showing | the same Find, `on_board:false` |
+| `DELETE /api/yotis/finds/{sourceId}?at=<your yotis_updated_at>` | Same as above, without a body | none |
+| `GET /api/yotis/finds/{sourceId}` | Check what the board stored | none |
+| `PUT /api/yotis/needs` | After any change to the Notion checklist `מלאי וציוד לדירה`, or hourly | `{ "needs": [...] }` (section 5) |
+
+- **`sourceId`** is your CRM's `מזהה מקור`, e.g. `agora-7731045`. Allowed: letters, digits,
+  `. _ : -`, up to 80 characters. The same id always means the same find: a second PUT updates it in
+  place, it never makes a duplicate.
+- **Ordering.** Every PUT carries `yotis_updated_at` = when *you* changed it (ISO 8601 **with a
+  time-zone offset**). The board keeps a write only if it is newer than what it has. An older or
+  equal timestamp returns `{"outcome":"ignored_stale"}` and changes nothing. So retries are safe.
+- **Roommates' state is theirs.** Your writes never touch who claimed a find, its status, or the
+  "confirmed available" mark. Hiding and re-showing a find keeps its claim.
+
+Responses: `200 {"outcome":"ok"|"ignored_stale","source_id","photos_saved","warnings":[]}`,
+`400 {"error":"invalid","field","message"}`, `400 {"error":"private_data","field","kind"}`,
+`401`, `404` (GET/DELETE of an unknown id), `413` (body over 8 MB).
+
+## 3. The Find
+
+Required: `title`, `category`, `listing_url`, `source_site`, `yotis_updated_at`. Everything else
+is optional; send `null` or leave it out when you don't know. **Any field not in this table is
+refused** (`400 invalid`, field named), and nothing is stored.
+
+| Field | Type, limit | Meaning |
+| --- | --- | --- |
+| `title` | text ≤140 | Plain Hebrew name of the item, e.g. `מקרר סמסונג שתי דלתות 450 ליטר` |
+| `price_ils` | integer ≥0 | `0` = free. Unknown → `null` |
+| `city` | text ≤40 | City or neighbourhood only (`תל אביב`, `הוד השרון`). **Never a street** |
+| `area` | `tel_aviv` · `hod_hasharon` · `hadera` · `other` | Drives the pickup-run grouping. Default `other` |
+| `category` | `bedrooms` חדרי שינה · `living` סלון · `kitchen` מטבח · `utility` שירות וניקיון · `music` מוזיקה ובידור · `decor` עיצוב ואירוח | The checklist's 6 categories (there is no balcony) |
+| `dimensions` | text ≤60 | `210×90×85 ס״מ` |
+| `condition_note` | text ≤200 | What the photos show: `ריפוד שלם, כתם קטן בכרית השמאלית` |
+| `to_check` | text ≤200 | What a roommate should check before pickup |
+| `pickup_note` | text ≤120 | General only: `קומה 3 בלי מעלית`, `צריך לפרק`. Never an address, phone or time slot agreed with the seller |
+| `car_fit` | `car` · `maybe` · `van` | Fits a regular car / maybe / needs a van |
+| `floor` | integer −3..60 | |
+| `elevator` | boolean | |
+| `needs_disassembly` | boolean | |
+| `condition_score` | integer 1..10 | Condition **judged from the photos**. Requires `condition_reason` |
+| `condition_reason` | text ≤120 | One line why |
+| `worth_score` | integer 1..10 | How worth it is (price vs new, age, need). Requires `worth_reason` |
+| `worth_reason` | text ≤120 | e.g. `₪600 מול כ־₪3,200 חדש; 6 שנים` |
+| `est_new_price_ils` | integer ≥0 | Rough new price |
+| `brand_model` | text ≤60 | `Samsung RT45` |
+| `age_years` | integer 0..100 | |
+| `standout` | boolean | A rare, clearly great find. Use sparingly. Default `false` |
+| `need_key` | text ≤60 | The checklist `מפתח` this find would fill (`sofa`). The board shows "ממלא צורך" only while that need is still open |
+| `listing_url` | `https://` URL | The public listing page. Never a WhatsApp/Telegram/Messenger link |
+| `source_site` | text ≤30 | `אגורה`, `פייסבוק`, `הומלס`, `יד2` |
+| `listed_at` | date-time with offset | When the ad went up. **The board's "חדשות קודם" sort and "מתי עלתה" filter use this** (if missing, the time you first posted it). Send it whenever the site shows it |
+| `last_seen_live_at` | date-time with offset | Last time you saw the listing still up. Shown as "המודעה נראתה פעילה לפני…" |
+| `pickup_deadline` | date `YYYY-MM-DD` | If the seller said "until Friday". Drives the "דדליין קרוב" sort |
+| `on_board` | boolean | `false` hides it. Default `true` |
+| `yotis_updated_at` | date-time with offset | **Required.** Your change time (section 2) |
+| `photos` | up to 4 items | Section 4 |
+
+## 4. Photos
+
+Each item is **either** `{"url": "https://cdn.agora.co.il/…"}` **or** `{"data": "<base64>"}`.
+
+- `url`: only hosts on the board's allowlist (today: `cdn.agora.co.il`, exact host). No
+  redirects are followed, ≤5 MB, must be an image. Other hosts → warning `host_not_allowed`.
+- `data`: the bytes of an image you actually saw (base64, ≤5 MB). Use this for other sites.
+- Never a stock photo, an AI image or a "similar item". No photo is fine: the board says
+  "אין תמונה עדיין" and a roommate can add one.
+- Sending `photos` replaces your earlier photos for that find. Roommates' own uploads are kept.
+  Leave `photos` out to keep what's there.
+- A photo problem never fails the find: you get `outcome:"ok"` with `warnings` such as
+  `host_not_allowed`, `redirect_blocked`, `not_image`, `too_large`, `slots_full`.
+
+## 5. Needs (the checklist snapshot)
+
+`PUT /api/yotis/needs` with the **whole** list each time (it replaces the previous one):
+
+| Notion `מלאי וציוד לדירה` | Board field | Rule |
+| --- | --- | --- |
+| `מפתח` | `key` | text ≤60, unique |
+| `פריט` (the item name) | `name` | text ≤60 |
+| `קטגוריה` | `category` | חדרי שינה→`bedrooms`, סלון→`living`, מטבח→`kitchen`, שירות וניקיון→`utility`, מוזיקה ובידור→`music`, עיצוב ואירוח→`decor`; unknown → `null` |
+| `מצב` | `status` | exactly one of `נדרש` `אופציונלי` `בירור` `הושלם` `הצעה` `לא נדרש` |
+| `יעד` | `target` | integer ≥0, default 1 |
+| `בבעלות מאומתת` | `owned` | integer ≥0, default 0 |
+| `הערות` | **never sent** | the endpoint refuses any extra field |
+
+## 6. What never to send (refused with `400 private_data`)
+
+Seller phone numbers, WhatsApp/Telegram/Messenger links, emails, street addresses ("רחוב הרצל 12"),
+message history, your drafts to sellers, or the raw "Location"/"Details" text of a listing.
+Summarise in your own words instead (`איסוף בצפון תל אביב, קומה 2`). The board checks every text
+field; if it refuses, the response names the field and the kind (`phone`, `chat_link`, `street`,
+`email`). Rewrite that field and PUT again.
+
+YOTIS never contacts, reserves, negotiates or arranges pickup on the roommates' behalf. The board
+has no button that does either.
+
+## 7. Confirming it worked
+
+1. The PUT response says `"outcome":"ok"`.
+2. `GET /api/yotis/finds/{sourceId}` returns what was stored.
+3. The owner page (`/owner` → יותיס) shows the last successful write and the last 20 refusals with
+   their reason (never the body).
+
+## 8. Examples
+
+```bash
+curl -X PUT "$APP_URL/api/yotis/finds/agora-7729810" \
+  -H "Authorization: Bearer $YOTIS_API_KEY" -H "Content-Type: application/json" \
+  -d '{"title":"מקרר סמסונג שתי דלתות 450 ליטר","price_ils":600,"city":"תל אביב","area":"tel_aviv",
+       "category":"kitchen","dimensions":"70×65×178 ס״מ","condition_note":"חזית בלי שקעים",
+       "to_check":"גיל המדחס, רעשים","pickup_note":"קומה 1 עם מעלית","car_fit":"van",
+       "condition_score":7,"condition_reason":"נקי מבחוץ, לא רואים את הפנים",
+       "worth_score":8,"worth_reason":"₪600 מול כ־₪3,200 חדש; 6 שנים","need_key":"fridge",
+       "listing_url":"https://www.agora.co.il/toGet.asp?id=7729810","source_site":"אגורה",
+       "listed_at":"2026-12-03T09:12:00+02:00","last_seen_live_at":"2026-12-06T08:00:00+02:00",
+       "yotis_updated_at":"2026-12-06T08:01:00+02:00",
+       "photos":[{"url":"https://cdn.agora.co.il/…/1.jpg"}]}'
+```
+
+```bash
+# hide it (sold)
+curl -X DELETE "$APP_URL/api/yotis/finds/agora-7729810?at=2026-12-06T12:00:00%2B02:00" \
+  -H "Authorization: Bearer $YOTIS_API_KEY"
+```
+
+```bash
+curl -X PUT "$APP_URL/api/yotis/needs" -H "Authorization: Bearer $YOTIS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"needs":[{"key":"fridge","name":"מקרר","category":"kitchen","status":"נדרש","target":1,"owned":0}]}'
+```

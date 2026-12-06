@@ -7,7 +7,8 @@ a dedicated Supabase project. Read `AGENTS.md` (Next 16 differs from your traini
 
 Spec: `docs/superpowers/specs/2026-12-06-apartment-finds-design.md` ·
 Plan: `docs/superpowers/plans/2026-12-06-apartment-finds.md` ·
-Mock (UI source of truth): `docs/mocks/2026-12-06-board-mock.html`.
+Mock (UI source of truth): `docs/mocks/2026-12-06-board-mock.html`. Must-never-break:
+`docs/INVARIANTS.md` · past decisions: `docs/DECISIONS.md` · YOTIS: `docs/handoff-yotis.md`.
 
 ## Commands
 
@@ -22,9 +23,11 @@ npm run test:int      # integration tests against the local stack
 
 1. **`is_active_member()`** is the one RLS gate. Every member-visible table's select policy
    uses it; no second membership check anywhere.
-2. **One writer per table.** `finds`, `find_photos`, `needs`: YOTIS only, through
-   service-role RPCs (`yotis_*`). `find_state`: roommates only, through security-definer RPCs
-   (`claim_find`, `release_find`, `set_*`). Clients never write tables directly.
+2. **One writer per table.** `finds`, `needs`: YOTIS only, through service-role RPCs (`yotis_*`).
+   `find_photos`: `photos_replace_yotis` / `photos_add_member` (service role, after the route checked
+   the caller). `find_state`: roommates only, through security-definer RPCs (`claim_find`,
+   `release_find`, `set_*`). Clients never write tables directly. Realtime listens to
+   `board_pulse` only (a hide fails RLS, so row events would miss it).
 3. **`src/lib/yotis/schema.ts` + `src/lib/yotis/piiGuard.ts`** are the one input contract for YOTIS.
    Every field YOTIS sends passes zod `.strict()` and the PII guard before it is stored.
 
