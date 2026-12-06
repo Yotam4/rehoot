@@ -281,10 +281,10 @@ function SheetBody({ find, onClose }: { find: BoardFind; onClose: () => void }) 
           <div className="sec">
             <h4>בשביל מי</h4>
             <div className="seg" role="group" aria-label="בשביל מי">
-              <button aria-pressed={s.destination === "shared"} disabled={!can || busy} onClick={() => act("set_destination", { p_destination: "shared" }, "נשמר: לדירה המשותפת")}>
+              <button aria-pressed={s.destination === "shared"} disabled={!can || busy} onClick={() => s.destination !== "shared" && act("set_destination", { p_destination: "shared" }, "נשמר: לדירה המשותפת")}>
                 לדירה המשותפת
               </button>
-              <button aria-pressed={s.destination === "room"} disabled={!can || busy} onClick={() => act("set_destination", { p_destination: "room" }, "נשמר: לחדר")}>
+              <button aria-pressed={s.destination === "room"} disabled={!can || busy} onClick={() => s.destination !== "room" && act("set_destination", { p_destination: "room" }, "נשמר: לחדר")}>
                 {mine ? "לחדר שלי" : `לחדר של ${nameOf(members, s.claimed_by)}`}
               </button>
             </div>

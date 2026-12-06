@@ -15,6 +15,12 @@ describe("format", () => {
     expect(ago("2026-12-06T05:30:00+02:00", now)).toBe("לפני 5 שעות");
     expect(ago("2026-12-05T20:00:00+02:00", now)).toBe("אתמול");
     expect(ago("2026-12-03T10:00:00+02:00", now)).toBe("לפני 3 ימים");
+    // ICU's dual/singular forms come with "(1)"/"(2)"; people write them without
+    const back = (min: number) => new Date(now.getTime() - min * 60_000).toISOString();
+    expect(ago(back(1), now)).toBe("לפני דקה");
+    expect(ago(back(60), now)).toBe("לפני שעה");
+    expect(ago(back(120), now)).toBe("לפני שעתיים");
+    expect(ago(back(14 * 24 * 60), now)).toBe("לפני שבועיים");
   });
   it("Israel midnight decides 'today', not UTC", () => {
     // 23:30 UTC on Dec 5 is 01:30 on Dec 6 in Israel: same Israel day as `now`

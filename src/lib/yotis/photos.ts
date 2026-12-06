@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import sharp from "sharp";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PhotoInput } from "./schema";
@@ -7,7 +7,7 @@ import type { PhotoInput } from "./schema";
 export const MAX_BYTES = 5 * 1024 * 1024;
 export const BUCKET = "photos";
 
-export type PhotoWarning = "host_not_allowed" | "redirect_blocked" | "fetch_failed" | "not_image" | "too_large" | "not_an_image" | "upload_failed" | "slots_full";
+export type PhotoWarning = "host_not_allowed" | "redirect_blocked" | "fetch_failed" | "not_image" | "too_large" | "not_an_image" | "upload_failed" | "slots_full" | "superseded";
 
 export function allowlist(raw = process.env.PHOTO_FETCH_ALLOWLIST ?? ""): Set<string> {
   return new Set(raw.split(",").map((h) => h.trim().toLowerCase()).filter(Boolean));
@@ -67,19 +67,20 @@ export async function toWebp(buf: Buffer): Promise<Buffer> {
     .toBuffer();
 }
 
+// Every upload gets its own path (content hash + a random part). Only one upload ever writes a path,
+// so deleting a path never races another in-flight PUT that sent the same image (review R2 M1).
 export const objectPath = (sourceId: string, webp: Buffer) =>
-  `${sourceId.replace(/[^A-Za-z0-9._-]/g, "_")}/${createHash("sha256").update(webp).digest("hex").slice(0, 16)}.webp`;
+  `${sourceId.replace(/[^A-Za-z0-9._-]/g, "_")}/${createHash("sha256").update(webp).digest("hex").slice(0, 12)}-${randomBytes(4).toString("hex")}.webp`;
 
 export async function storeWebp(sb: SupabaseClient, sourceId: string, webp: Buffer): Promise<string | null> {
   const path = objectPath(sourceId, webp);
-  const { error } = await sb.storage.from(BUCKET).upload(path, webp, { contentType: "image/webp", upsert: true });
+  const { error } = await sb.storage.from(BUCKET).upload(path, webp, { contentType: "image/webp", upsert: false });
   return error ? null : path;
 }
 
 /**
- * Deletes storage objects that no find_photos row references. Every delete goes through this:
- * paths are content hashes, so the "same" object can belong to another row (a re-upload, an
- * identical earlier import) and a blind remove would break it.
+ * Deletes storage objects that no find_photos row references. Every delete goes through this, as a
+ * second guard behind unique paths (objectPath): a path a row still uses is never removed.
  */
 export async function removeUnreferenced(sb: SupabaseClient, paths: string[]): Promise<void> {
   const uniq = [...new Set(paths)];
@@ -104,6 +105,7 @@ export async function importPhotos(
   const hosts = o.hosts ?? allowlist();
   const warnings: PhotoWarning[] = [];
   const paths: string[] = [];
+  const seen = new Set<string>(); // the same image twice in one PUT is stored once
   for (const p of photos) {
     const got = "data" in p ? decodeBase64(p.data) : await fetchImage(p.url, hosts, o.fetchImpl);
     if (!got.ok) {
@@ -117,15 +119,22 @@ export async function importPhotos(
       warnings.push("not_an_image");
       continue;
     }
+    const hash = createHash("sha256").update(webp).digest("hex");
+    if (seen.has(hash)) continue;
+    seen.add(hash);
     const path = await storeWebp(sb, sourceId, webp);
-    if (path) {
-      if (!paths.includes(path)) paths.push(path);
-    } else warnings.push("upload_failed");
+    if (path) paths.push(path);
+    else warnings.push("upload_failed");
   }
   try {
     const { data, error } = await sb.rpc("photos_replace_yotis", { p_source_id: sourceId, p_paths: paths, p_at: at });
     if (error) throw error;
-    const dropped = (data as string[]) ?? [];
+    if (data === null) {
+      // a newer PUT's photos are already on the find: ours are unused (our paths are ours alone)
+      await removeUnreferenced(sb, paths);
+      return { saved: 0, warnings: [...warnings, "superseded"] };
+    }
+    const dropped = data as string[];
     const kept = paths.filter((p) => !dropped.includes(p)).length;
     if (kept < paths.length) warnings.push("slots_full");
     await removeUnreferenced(sb, dropped);

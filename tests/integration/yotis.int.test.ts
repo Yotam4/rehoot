@@ -7,7 +7,7 @@ const finds = await import("@/app/api/yotis/finds/[sourceId]/route");
 const needs = await import("@/app/api/yotis/needs/route");
 const { loadBoard } = await import("@/lib/board/load");
 const { clearSignedUrlCache } = await import("@/lib/board/signedUrls");
-const { removeUnreferenced, storeWebp, toWebp } = await import("@/lib/yotis/photos");
+const { importPhotos, removeUnreferenced, storeWebp, toWebp } = await import("@/lib/yotis/photos");
 
 const MARKER = "PRIVATE-MARKER-7f3a";
 const logs: string[] = [];
@@ -71,8 +71,10 @@ describe("PUT/GET/DELETE", () => {
 
   it("DELETE with an unparseable ?at= is refused (an unencoded + turns into a space)", async () => {
     await put("a5", find());
-    const bad = await finds.DELETE(req("DELETE", undefined, KEY, "http://x/api?at=2026-12-06T12:00:00+02:00"), ctx("a5"));
-    expect(bad.status).toBe(400);
+    for (const at of ["2026-12-06T12:00:00+02:00", "foo 1", "1", "2026-12-06T12:00:00"]) {
+      const bad = await finds.DELETE(req("DELETE", undefined, KEY, `http://x/api?at=${at}`), ctx("a5"));
+      expect(bad.status, at).toBe(400);
+    }
     expect((await row("a5"))!.on_board).toBe(true);
   });
 
@@ -175,28 +177,59 @@ describe("photos via PUT (base64)", () => {
     expect((await admin().rpc("photos_add_member", { p_source_id: "p2", p_path: "x.webp", p_member: m.memberId })).error?.message).toBe("photos_full");
   });
 
-  it("an older PUT's photos that finish late change nothing", async () => {
+  // review R2 M1/M2: driven through the real importPhotos with the SAME image in both PUTs
+  const img = async (bg: string) => [{ data: await png(bg, 300) }];
+  const yotisPaths = async (id: string) => (await admin().from("find_photos").select("storage_path").eq("source_id", id).eq("origin", "yotis")).data!.map((r) => r.storage_path);
+  const exists = async (path: string) => (await admin().storage.from("photos").download(path)).error === null;
+
+  it("a newer PUT's photos already saved → the older PUT finishing late is 'superseded' and changes nothing", async () => {
     await put("p4", find({ yotis_updated_at: ts(10) }));
-    await admin().rpc("photos_replace_yotis", { p_source_id: "p4", p_paths: ["new.webp"], p_at: ts(10) });
-    const late = await admin().rpc("photos_replace_yotis", { p_source_id: "p4", p_paths: ["old.webp"], p_at: ts(5) });
-    expect(late.data).toEqual(["old.webp"]);
-    const { data } = await admin().from("find_photos").select("storage_path").eq("source_id", "p4");
-    expect(data).toEqual([{ storage_path: "new.webp" }]);
+    const newer = await importPhotos(admin(), "p4", await img("#159"), ts(10));
+    expect(newer).toEqual({ saved: 1, warnings: [] });
+    const [kept] = await yotisPaths("p4");
+    const late = await importPhotos(admin(), "p4", await img("#159"), ts(5));
+    expect(late).toEqual({ saved: 0, warnings: ["superseded"] });
+    expect(await yotisPaths("p4")).toEqual([kept]);
+    expect(await exists(kept)).toBe(true);
   });
 
-  it("deleting a path another row still uses keeps the object (review R1 M1: same image twice)", async () => {
+  it("the older PUT finishing while the newer one is still uploading the same image never breaks the newer photo", async () => {
+    await put("p6", find({ yotis_updated_at: ts(10) }));
+    await importPhotos(admin(), "p6", await img("#159"), ts(1)); // the find already shows image X
+    const webp = await toWebp(Buffer.from(await png("#159", 300), "base64"));
+    const newerPath = (await storeWebp(admin(), "p6", webp))!; // newer PUT re-sends X: uploaded, RPC not yet called
+    expect((await importPhotos(admin(), "p6", await img("#951"), ts(5))).saved).toBe(1); // older PUT (image Y) completes, drops X's old row
+    await admin().rpc("photos_replace_yotis", { p_source_id: "p6", p_paths: [newerPath], p_at: ts(10) }).then(async ({ data }) => removeUnreferenced(admin(), data as string[]));
+    expect(await yotisPaths("p6")).toEqual([newerPath]);
+    expect(await exists(newerPath)).toBe(true);
+  });
+
+  it("a newer PUT without photos (or a hide) doesn't turn away an older PUT's photos", async () => {
+    await put("p7", find({ yotis_updated_at: ts(5) }));
+    await put("p7", find({ yotis_updated_at: ts(10), last_seen_live_at: ts(10) })); // no photos field
+    expect(await importPhotos(admin(), "p7", await img("#951"), ts(5))).toEqual({ saved: 1, warnings: [] });
+    await finds.DELETE(req("DELETE", undefined, KEY, `http://x/api?at=${encodeURIComponent(ts(11))}`), ctx("p7"));
+    expect((await importPhotos(admin(), "p7", await img("#159"), ts(6))).warnings).toEqual([]);
+  });
+
+  it("every upload gets its own path; deleting never removes a path a row still uses", async () => {
     await put("p5", find());
     const m = await memberClient("רון");
     const webp = await toWebp(Buffer.from(await png("#159", 300), "base64"));
     const sb = admin();
     const path = (await storeWebp(sb, "p5/m", webp))!;
+    expect(await storeWebp(sb, "p5/m", webp)).not.toBe(path);
     await sb.rpc("photos_add_member", { p_source_id: "p5", p_path: path, p_member: m.memberId });
-    expect(await storeWebp(sb, "p5/m", webp)).toBe(path); // the same bytes land on the same path
-    await removeUnreferenced(sb, [path]); // what the upload route does after a refused second add
-    expect((await sb.storage.from("photos").download(path)).error).toBeNull();
-    const orphan = (await storeWebp(sb, "p5/m", await toWebp(Buffer.from(await png("#951", 300), "base64"))))!;
+    await removeUnreferenced(sb, [path]);
+    expect(await exists(path)).toBe(true);
+    const orphan = (await storeWebp(sb, "p5/m", webp))!;
     await removeUnreferenced(sb, [orphan]);
-    expect((await sb.storage.from("photos").download(orphan)).error).not.toBeNull();
+    expect(await exists(orphan)).toBe(false);
+  });
+
+  it("the same image twice in one PUT is stored once", async () => {
+    await put("p8", find({ photos: [{ data: await png("#777", 300) }, { data: await png("#777", 300) }] }));
+    expect((await yotisPaths("p8")).length).toBe(1);
   });
 
   it("an expired signed URL returns no bytes", async () => {

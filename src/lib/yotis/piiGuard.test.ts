@@ -19,6 +19,8 @@ describe("caught", () => {
     ["seller@example.com", "email"],
     // review R1 M2: realistic copied formats
     ["(054) 123-4567", "phone"],
+    ["03-123-4567", "phone"],
+    ["אחרי 18:00 בטלפון 054.123.4567", "phone"],
     ["054.123.4567", "phone"],
     ["054 - 1234567", "phone"],
     ["054\u200F-1234567", "phone"],
@@ -33,7 +35,7 @@ describe("caught", () => {
 });
 
 describe("not caught (no false positives)", () => {
-  it.each(["200×90×85 ס״מ", "קומה 3 בלי מעלית", "דגם RT45, 6 שנים", "מחיר ₪600", "רוחב 160, עומק 200", "איסוף מתל אביב, באזור הצפון", "4 כיסאות ב־2026", "מידות (200) 90.5 - 75", "שנת 2019, 3 מגירות", "₪1,200 (חדש 4,500)"])(
+  it.each(["200×90×85 ס״מ", "קומה 3 בלי מעלית", "דגם RT45, 6 שנים", "מחיר ₪600", "רוחב 160, עומק 200", "איסוף מתל אביב, באזור הצפון", "4 כיסאות ב־2026", "מידות (200) 90.5 - 75", "שנת 2019, 3 מגירות", "₪1,200 (חדש 4,500)", "פורסם 02.12.2024 3 כיסאות", "נבדק 04.12.2024 9:00", "זמין עד 08.12.2026 8 בערב", "04.12.2026 - 7 פריטים", "1972 - 200-100-75", "דגם WM054-1234567", "03-12-2026 9:30"])(
     "%s",
     (text) => expect(scanText("f", text)).toBeNull(),
   );
@@ -48,5 +50,6 @@ describe("findPii", () => {
     expect(findPii({ listing_url: "https://www.agora.co.il/toGet.asp?id=0521234567" })).toBeNull();
     expect(findPii({ listing_url: "https://www.facebook.com/messages/t/123456" })?.kind).toBe("chat_link");
     expect(findPii({ listing_url: "https://www.facebook.com/marketplace/item/123456" })).toBeNull();
+    expect(findPii({ listing_url: "https://market.me/item/1" })).toBeNull();
   });
 });

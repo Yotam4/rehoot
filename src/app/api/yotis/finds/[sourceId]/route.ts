@@ -3,7 +3,7 @@ import { logEvent } from "@/lib/yotis/events";
 import { json, readJson } from "@/lib/yotis/http";
 import { importPhotos } from "@/lib/yotis/photos";
 import { findPii } from "@/lib/yotis/piiGuard";
-import { FindInput, SourceId, describeIssue } from "@/lib/yotis/schema";
+import { At, FindInput, SourceId, describeIssue } from "@/lib/yotis/schema";
 import { adminClient } from "@/lib/supabase/admin";
 
 type Ctx = { params: Promise<{ sourceId: string }> };
@@ -66,9 +66,9 @@ export async function DELETE(req: Request, ctx: Ctx) {
   if (g instanceof Response) return g;
   // YOTIS may send ?at=<its yotis_updated_at> so hide/show ordering follows its own clock.
   const atRaw = new URL(req.url).searchParams.get("at");
-  if (atRaw !== null && Number.isNaN(Date.parse(atRaw))) {
+  if (atRaw !== null && !At.safeParse(atRaw).success) {
     await logEvent("DELETE /finds", g.id, "rejected", "bad_at");
-    return json({ error: "invalid", field: "at", message: "at must be an ISO date-time (encode + as %2B)" }, 400);
+    return json({ error: "invalid", field: "at", message: "at must be an ISO date-time with an offset, like yotis_updated_at (encode + as %2B)" }, 400);
   }
   const at = atRaw !== null ? new Date(atRaw).toISOString() : new Date().toISOString();
   const { data, error } = await adminClient().rpc("yotis_hide_find", { p_source_id: g.id, p_at: at });

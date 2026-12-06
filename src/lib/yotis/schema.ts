@@ -6,6 +6,9 @@ const t = (max: number) => z.string().trim().min(1).max(max);
 const opt = <T extends z.ZodType>(s: T) => s.nullable().optional();
 const https = () => z.url({ protocol: /^https$/ });
 
+/** An instant with an explicit offset — yotis_updated_at, and DELETE ?at=. */
+export const At = z.iso.datetime({ offset: true });
+
 export const CATEGORY = ["bedrooms", "living", "kitchen", "utility", "music", "decor"] as const;
 export const AREA = ["tel_aviv", "hod_hasharon", "hadera", "other"] as const;
 export const CAR_FIT = ["car", "maybe", "van"] as const;
@@ -47,7 +50,7 @@ export const FindInput = z
     last_seen_live_at: opt(z.iso.datetime({ offset: true })),
     pickup_deadline: opt(z.iso.date()),
     on_board: z.boolean().default(true),
-    yotis_updated_at: z.iso.datetime({ offset: true }),
+    yotis_updated_at: At,
     photos: z.array(PhotoInput).max(MAX_PHOTOS).optional(),
   })
   .strict()

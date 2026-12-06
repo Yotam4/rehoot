@@ -71,7 +71,7 @@ button,a,input{-webkit-tap-highlight-color:transparent}
 .nav button[aria-current=page]{color:var(--ink);font-weight:600}
 .nav svg{width:24px;height:24px}
 /* sheet */
-.sheet-x{position:absolute;top:6px;inset-inline-end:8px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--mut);display:grid;place-items:center;cursor:pointer;z-index:2}
+.sheet-x{position:absolute;top:6px;inset-inline-end:8px;width:44px;height:44px;border:0;border-radius:50%;background:var(--bg);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.18);display:grid;place-items:center;cursor:pointer;z-index:2}
 .sheet-x:focus-visible{outline:2px solid currentColor}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);opacity:0;transition:opacity .3s;z-index:20;pointer-events:none}
 .scrim.on{opacity:1;pointer-events:auto}

@@ -2,6 +2,8 @@ import type { BoardFind, Member } from "./types";
 
 export const TZ = "Asia/Jerusalem";
 const rtf = new Intl.RelativeTimeFormat("he", { numeric: "auto" });
+// ICU's Hebrew dual/singular forms carry the number in brackets ("לפני שעה (1)", "לפני שבועיים (2)").
+const rel = (n: number, unit: Intl.RelativeTimeFormatUnit) => rtf.format(n, unit).replace(/\s*\(\d+\)/, "");
 const nf = new Intl.NumberFormat("he-IL");
 
 /** YYYY-MM-DD of an instant in Israel. */
@@ -22,12 +24,12 @@ export function ago(iso: string, now: Date): string {
   const t = new Date(iso);
   const mins = Math.round((now.getTime() - t.getTime()) / 60_000);
   if (mins < 1) return "עכשיו";
-  if (mins < 60) return rtf.format(-mins, "minute");
+  if (mins < 60) return rel(-mins, "minute");
   const days = ilDaysBetween(t, now);
-  if (days === 0) return rtf.format(-Math.round(mins / 60), "hour");
-  if (days < 7) return rtf.format(-days, "day");
-  if (days < 30) return rtf.format(-Math.floor(days / 7), "week");
-  return rtf.format(-Math.floor(days / 30), "month");
+  if (days === 0) return rel(-Math.round(mins / 60), "hour");
+  if (days < 7) return rel(-days, "day");
+  if (days < 30) return rel(-Math.floor(days / 7), "week");
+  return rel(-Math.floor(days / 30), "month");
 }
 
 /** "היום 10:20", "אתמול 18:05", "3.12". */

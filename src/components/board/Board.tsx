@@ -108,7 +108,7 @@ export function Board({ finds, capped }: { finds: BoardFind[]; capped: boolean }
           ))}
         </div>
       )}
-      <FilterBar view={view} set={set} onClear={clear} filtered={filtered} />
+      <FilterBar view={view} set={set} onClear={clear} filtered={archive ? archiveFiltered : filtered} />
       <div className="bar">
         <span aria-live="polite">{visible.length} מציאות</span>
         <div className="modes" role="group" aria-label="תצוגה">

@@ -18,7 +18,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="he" dir="rtl" className={rubik.variable}>
       <body>
         {children}
-        <Toaster dir="rtl" position="bottom-center" offset={96} />
+        <Toaster dir="rtl" position="bottom-center" offset={96} mobileOffset={{ bottom: 96 }} />
       </body>
     </html>
   );

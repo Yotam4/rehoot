@@ -116,6 +116,11 @@ const chair = N.locator(".cardx", { hasText: "כיסא" }).first();
 const chairBtn = chair.getByRole("button", { name: "אני על זה" });
 const srcBefore = await N.locator(".cardx img").first().getAttribute("src");
 await chairBtn.click();
+await N.waitForTimeout(700); // let the toast finish its entrance
+await N.screenshot({ path: `${OUT}/06-toast.png` });
+const toastBox = await N.locator("[data-sonner-toast]").first().boundingBox().catch(() => null);
+const navBox = await N.locator("nav.nav").boundingBox();
+check("a toast sits above the bottom nav on a 360px phone", !!toastBox && !!navBox && toastBox.y + toastBox.height <= navBox.y, JSON.stringify({ toastBottom: toastBox && toastBox.y + toastBox.height, navTop: navBox?.y }));
 await chair.locator("button.claim").click({ timeout: 300 }).catch(() => {}); // the stale button, tapped again
 await N.waitForTimeout(1500);
 toasts.push(...(await N.locator("[data-sonner-toast]").allTextContents()));

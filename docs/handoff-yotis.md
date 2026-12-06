@@ -91,6 +91,8 @@ Each item is **either** `{"url": "https://cdn.agora.co.il/…"}` **or** `{"data"
   Leave `photos` out to keep what's there.
 - A photo problem never fails the find: you get `outcome:"ok"` with `warnings` such as
   `host_not_allowed`, `redirect_blocked`, `not_image`, `too_large`, `slots_full`.
+  `superseded` means a newer PUT of yours (by `yotis_updated_at`) already set this find's photos,
+  so these were not used.
 
 ## 5. Needs (the checklist snapshot)
 
