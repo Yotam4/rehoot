@@ -154,6 +154,37 @@ dt{color:var(--mut)}dd{margin:0}
 .danger{color:var(--warn);background:none;border:0;cursor:pointer;min-height:44px;padding:0 6px;font-size:14px}
 .ev{font-size:14px;padding:6px 0;border-top:1px solid var(--line)}.ev:first-of-type{border-top:0}
 .ev b{color:var(--warn);font-weight:500}
+
+.bar{display:flex;align-items:center;justify-content:space-between;padding:0 16px 8px;font-size:14px;color:var(--mut)}
+.modes{display:flex;background:var(--soft);border-radius:10px;padding:3px}
+.modes button{border:0;background:none;width:44px;height:36px;border-radius:8px;display:grid;place-items:center;cursor:pointer;color:var(--mut)}
+.modes button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.modes svg{width:20px;height:20px}
+.feed.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.tile .ph{aspect-ratio:1}
+.tile .ph svg{object-fit:cover}
+.tile .price{font-size:13px;padding:2px 8px;top:8px;inset-inline-start:8px}
+.tile .badges{top:8px;inset-inline-end:8px}.tile .bdg{font-size:11px;padding:2px 7px}
+.tile .tb{padding:8px 10px 0;cursor:pointer;flex:1}
+.tile h2{font-size:14px;line-height:1.3;margin:0 0 2px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile .meta{font-size:12px}
+.tile .tf{padding:8px 10px 10px}
+.tile .claim,.tile .taken{width:100%;justify-content:center;height:40px;font-size:14px;padding:0 8px}
+.tile .nophoto{aspect-ratio:1;padding:10px}.tile .nophoto p{font-size:13px;margin:0}
+.feed.list{gap:0;padding:0 0 16px}
+.li{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+.li .lt{width:64px;height:64px;border-radius:10px;overflow:hidden;flex:none;border:0;padding:0;background:var(--soft);cursor:zoom-in;position:relative}
+.li .lt svg{width:100%;height:100%;display:block}
+.li .lt .np{font-size:11px;color:var(--mut);display:grid;place-items:center;height:100%;cursor:default}
+.li .lb{flex:1;cursor:pointer}
+.li h2{font-size:15px;font-weight:600;margin:0;line-height:1.3;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.li .l2{font-size:13px;color:var(--mut);margin-top:2px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.li .lp{font-weight:700;color:var(--ink)}.li .lp.free{background:var(--sticker);color:#161616;border-radius:5px;padding:0 5px}
+.li .claim{height:40px;padding:0 12px;font-size:14px;background:none;color:var(--ink);border:1.5px solid var(--ink)}
+
+.li .taken{height:44px;padding:0 6px;background:none;font-size:13px}
+.li .need{color:light-dark(#0b6b3a,#8fe0b0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -184,8 +215,14 @@ const F=[
 {id:'agora-7731388',t:'מנורת עמידה וינטג׳ מפליז',p:80,city:'הוד השרון',area:'hod',cat:'decor',dim:'גובה 160 ס״מ',cond:'פטינה על הפליז, האהיל שלם',check:'שהחיווט תקין',pick:'נכנס לרכב',car:'car',cs:7,cr:'פטינה, בלי שקעים',ws:7,wr:'מחיר טוב לפליז אמיתי',seen:'היום',listed:'אתמול',claim:null,dest:null,conf:null,shape:'lamp',hue:'#f1e6c8',n:2,site:'אגורה',status:'active'},
 {id:'homeless-302214',t:'מכונת כביסה בוש 7 ק״ג',p:450,city:'הוד השרון',area:'hod',cat:'utility',dim:'60×55×85 ס״מ',cond:'הגומייה בדלת נראית נקייה',check:'צינורות, רעידות בסחיטה',pick:'קומה 2 בלי מעלית',car:'van',floor:2,elev:false,cs:6,cr:'משומשת אבל שלמה',ws:7,wr:'8 שנים, מחיר הוגן',age:8,brand:'Bosch Serie 4',seen:'לפני 3 ימים',listed:'לפני שבוע',claim:'a',dest:'shared',conf:null,shape:'washer',hue:'#dde6ee',n:1,site:'הומלס',status:'active'},
 {id:'agora-7720011',t:'שני ארונות ספרים לבנים מאיקאה',p:100,city:'תל אביב',area:'tlv',cat:'bedrooms',dim:'80×28×202 ס״מ כל אחד',cond:'פינה מקולפת באחד',check:'שכל המדפים והברגים שם',pick:'צריך לפרק',car:'maybe',dis:true,cs:7,cr:'נקי, פינה אחת מקולפת',ws:7,wr:'₪50 ליחידה',seen:'לפני יומיים',listed:'לפני 5 ימים',claim:'m',dest:'room',conf:null,shape:'shelf',hue:'#e9ecef',n:1,site:'אגורה',status:'active'},
+{id:'agora-7733001',t:'מיקרוגל LG עם גריל',p:120,city:'תל אביב',area:'tlv',cat:'kitchen',dim:'48×37×28 ס״מ',cond:'נקי מבפנים בתמונה',check:'שהצלחת מסתובבת',pick:'נכנס לרכב',car:'car',cs:8,cr:'נקי, בלי חלודה',ws:7,wr:'מחיר הוגן',seen:'היום',listed:'היום',need:'מיקרוגל (0/1)',claim:null,dest:null,conf:null,shape:'box',hue:'#e6e1d8',n:1,site:'אגורה',status:'active'},
+{id:'agora-7732410',t:'זוג רמקולים JBL מדף + מגבר ימאהה',p:400,city:'חדרה',area:'hadera',cat:'music',cond:'רשתות שלמות',check:'לשמוע שאין רעש בווליום גבוה',pick:'נכנס לרכב',car:'car',cs:8,cr:'נראים שמורים',ws:9,wr:'סט שלם במחיר של המגבר לבד',seen:'לפני 6 שעות',listed:'אתמול',star:1,claim:null,dest:null,conf:null,shape:'turntable',hue:'#e2dccf',n:2,site:'אגורה',status:'active'},
+{id:'agora-7731990',t:'מראה גדולה עם מסגרת עץ',p:0,city:'הוד השרון',area:'hod',cat:'decor',dim:'180×70 ס״מ',cond:'הזכוכית שלמה',check:'שאין סדקים בפינות',pick:'אולי נכנס לרכב',car:'maybe',cs:9,cr:'כמו חדשה',ws:8,wr:'חינם',seen:'היום',listed:'היום',claim:'a',dest:'room',conf:null,shape:'shelf',hue:'#f3efe7',n:1,site:'אגורה',status:'active'},
+{id:'homeless-302877',t:'כיסא משרדי ארגונומי עם משענת ראש',p:150,city:'תל אביב',area:'tlv',cat:'bedrooms',cond:'הבד במושב קצת דהוי',check:'שהבוכנה מחזיקה גובה',pick:'נכנס לרכב',car:'car',cs:6,cr:'דהוי, שלם',ws:7,wr:'חדש כ-₪900',seen:'אתמול',listed:'לפני 3 ימים',claim:null,dest:null,conf:null,shape:'lamp',hue:'#dfe5ea',n:1,site:'הומלס',status:'active'},
+{id:'agora-7729999',t:'שטיח סלון גדול בגווני כחול',p:0,city:'תל אביב',area:'tlv',cat:'living',dim:'240×170 ס״מ',cond:'קצוות שלמים',check:'ריח, כתמים',pick:'נכנס לרכב מגולגל',car:'car',cs:7,cr:'צבעים חיים',ws:8,wr:'חינם',seen:'לפני יומיים',listed:'לפני 4 ימים',need:'שטיח (0/1)',claim:null,dest:null,conf:null,shape:'box',hue:'#d6e0ee',n:1,site:'אגורה',status:'active'},
 {id:'agora-7700120',t:'כורסת קריאה ירוקה',p:0,city:'תל אביב',area:'tlv',cat:'living',cond:'',pick:'',claim:'n',dest:'shared',shape:'sofa',hue:'#d3e4cd',n:1,site:'אגורה',status:'collected',cs:7,ws:8,seen:'',listed:''}
 ];
+let MODE='cards';try{MODE=localStorage.getItem('mode')||'cards'}catch(e){}
 const S={me:'y',screen:'board',tab:'all',chips:new Set(),q:'',open:null,arch:false};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -197,6 +234,7 @@ fridge:'<rect x="140" y="30" width="120" height="200" rx="10" fill="#c3cad1"/><l
 turntable:'<rect x="80" y="80" width="240" height="130" rx="10" fill="#3a3a3a"/><circle cx="175" cy="145" r="52" fill="#141414"/><circle cx="175" cy="145" r="14" fill="#c0392b"/><line x1="285" y1="95" x2="230" y2="160" stroke="#bbb" stroke-width="5" stroke-linecap="round"/>',
 lamp:'<path d="M160 40h80l25 60H135z" fill="#e8d6a8"/><rect x="196" y="100" width="8" height="120" fill="#b8913a"/><ellipse cx="200" cy="225" rx="40" ry="8" fill="#b8913a"/>',
 washer:'<rect x="140" y="45" width="120" height="180" rx="10" fill="#f8f9fa" stroke="#adb5bd" stroke-width="3"/><circle cx="200" cy="145" r="42" fill="#ced4da"/><circle cx="200" cy="145" r="30" fill="#8fa7bd"/><rect x="155" y="58" width="50" height="10" rx="3" fill="#adb5bd"/>',
+box:'<rect x="120" y="80" width="160" height="120" rx="10" fill="#9aa5b1"/><rect x="135" y="95" width="95" height="90" rx="6" fill="#4a525a"/><circle cx="255" cy="115" r="8" fill="#ccd2d8"/>',
 shelf:'<rect x="120" y="30" width="75" height="200" fill="#fff" stroke="#adb5bd" stroke-width="3"/><rect x="205" y="30" width="75" height="200" fill="#fff" stroke="#adb5bd" stroke-width="3"/><g stroke="#adb5bd" stroke-width="3"><line x1="120" y1="80" x2="195" y2="80"/><line x1="120" y1="130" x2="195" y2="130"/><line x1="120" y1="180" x2="195" y2="180"/><line x1="205" y1="80" x2="280" y2="80"/><line x1="205" y1="130" x2="280" y2="130"/><line x1="205" y1="180" x2="280" y2="180"/></g>'}[f.shape]||'';
 return `<svg viewBox="0 0 400 300" role="img" aria-label="תמונת דוגמה: ${esc(f.t)}"><rect width="400" height="300" fill="${f.hue}"/><rect y="230" width="400" height="70" fill="#00000012"/><g transform="translate(0,${k*6}) scale(${1+k*.04})">${s}</g><rect width="400" height="300" fill="${tint}"/></svg>`}
 function freshLine(f){if(f.conf)return `<span class="ok">אושר זמין ע״י ${M[f.conf.by].n}</span> · ${f.conf.at}`;return `נראתה פעילה ${f.seen} · לא אושר מול המוכר`}
@@ -214,6 +252,14 @@ ${f.cond?`<p class="line1">${esc(f.cond)}</p>`:''}
 <div class="tags">${pickTag(f)}${f.need?`<span class="tag need">ממלא צורך: ${esc(f.need)}</span>`:''}${f.cs?`<span class="tag">מצב ${f.cs}/10 · שווה ${f.ws}/10</span>`:''}</div>
 ${f.status==='active'?`<div class="fresh">${freshLine(f)}</div>`:`<div class="fresh">${f.status==='collected'?'נאסף':'לא רלוונטי'} · ${M[f.claim]?.n||''}</div>`}</div>
 ${f.status==='active'?`<div class="foot">${claimUI(f)}<a class="src" href="#" data-src>למודעה ↗</a></div>`:''}</article>`}
+function tile(f){return `<article class="tile">${f.n?`<button class="ph" data-view="${f.id}" aria-label="הגדלת התמונה">${art(f)}${price(f)}<span class="badges">${f.star?'<span class="bdg">★</span>':''}${f.dl?`<span class="bdg dl">${f.dl}</span>`:''}</span></button>`:`<div class="nophoto"><p>אין תמונה עדיין</p>${price(f)}</div>`}
+<div class="tb" data-open="${f.id}"><h2>${esc(f.t)}</h2><p class="meta">${esc(f.city)}${f.need?' · <span style="color:light-dark(#0b6b3a,#8fe0b0)">צריך</span>':''}</p></div>
+${f.status==='active'?`<div class="tf">${claimUI(f)}</div>`:''}</article>`}
+function row(f){const car=f.car==='van'?'טנדר':f.car==='maybe'?'אולי ברכב':'רכב';return `<div class="li">${f.n?`<button class="lt" data-view="${f.id}" aria-label="הגדלת התמונה">${art(f)}</button>`:`<span class="lt"><span class="np">אין תמונה</span></span>`}
+<div class="lb" data-open="${f.id}"><h2>${f.star?'★ ':''}${esc(f.t)}</h2><div class="l2">${f.p===0?'<span class="lp free">חינם</span>':`<span class="lp">₪${f.p.toLocaleString('he-IL')}</span>`} · ${esc(f.city)} · ${car}${f.dl?' · '+f.dl:''}</div>
+<div class="l2">${f.need?`<span class="need">צריך · </span>`:''}מצב ${f.cs} · שווה ${f.ws}${f.conf?' · <span class="need">אושר זמין</span>':''}</div></div>
+${f.status==='active'?claimUI(f):''}</div>`}
+const MODES=[['cards','כרטיסים','<rect x="4" y="3" width="16" height="11" rx="2"/><path d="M4 18h16M4 21h10"/>'],['grid','רשת','<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'],['list','רשימה','<rect x="3" y="4" width="5" height="5" rx="1"/><rect x="3" y="15" width="5" height="5" rx="1"/><path d="M11 6h10M11 17h10"/>']];
 function board(){const all=F.filter(f=>f.status==='active');const cnt={all:all.length,free:all.filter(f=>!f.claim).length,mine:all.filter(f=>f.claim===S.me).length,others:all.filter(f=>f.claim&&f.claim!==S.me).length};
 const tabs=[['all','הכל'],['free','פנוי'],['mine','שלי'],['others','מישהו על זה']];
 const chips=[['need','צריך'],['zero','חינם'],['car','נכנס לרכב'],['star','בולטים'],['shared','משותף'],['room','לחדר שלי'],['-'],...Object.entries(CAT)];
@@ -223,7 +269,8 @@ return `<div class="top"><div class="brand"><h1>מציאות לדירה</h1><spa
 <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="חיפוש: ספה, מקרר, הוד השרון…" value="${esc(S.q)}" aria-label="חיפוש"></label>
 ${S.arch?`<div class="tabs"><button class="tab" aria-selected="true">ארכיון</button></div>`:`<div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button class="tab" role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${l} <small>${cnt[k]}</small></button>`).join('')}</div>`}</div>
 ${S.arch?'':`<div class="chips">${chips.map(([k,l])=>k==='-'?'<span class="chip sep" aria-hidden="true"></span>':`<button class="chip" data-chip="${k}" aria-pressed="${S.chips.has(k)}">${l}</button>`).join('')}</div>`}
-<div class="feed">${v.length?v.map(card).join(''):`<div class="empty"><strong>${empt[0]}</strong>${empt[1]}</div>`}</div>
+<div class="bar"><span>${v.length} מציאות</span><div class="modes" role="group" aria-label="תצוגה">${MODES.map(([k,l,p])=>`<button data-mode="${k}" aria-pressed="${MODE===k}" aria-label="${l}" title="${l}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${p}</svg></button>`).join('')}</div></div>
+<div class="feed ${MODE}">${v.length?v.map(MODE==='grid'?tile:MODE==='list'?row:card).join(''):`<div class="empty"><strong>${empt[0]}</strong>${empt[1]}</div>`}</div>
 <button class="more" id="arch">${S.arch?'חזרה ללוח':'ארכיון: נאספו ולא רלוונטיים'}</button>`}
 function pickup(){const c=F.filter(f=>f.status==='active'&&f.claim);const g={};c.forEach(f=>{(g[f.area]??=[]).push(f)});
 return `<div class="pad"><h1 class="pagetitle">סבב איסוף</h1><p class="meta" style="margin-bottom:18px">מציאות שמישהו כבר עליהן, לפי אזור. אפשר לאסוף כמה בנסיעה אחת.</p>
@@ -282,6 +329,7 @@ if(d.go==='join'){closeSheet();S.screen='join';render();return}
 if(t.id==='race'){const f=F.find(x=>x.id==='agora-7731388');if(f.claim){toast('המנורה כבר תפוסה, טענו מחדש את הדף לנסות שוב');return}S.screen='board';S.tab='all';render();f.claim=S.me==='y'?'n':'y';toast(`${M[f.claim].n} לחצה שנייה לפני. רק אחד יכול לתפוס.`);setTimeout(render,600);return}
 if(d.nav){S.screen=d.nav;closeSheet();render();scrollTo(0,0);return}
 if(d.tab){S.tab=d.tab;render();return}
+if(d.mode){MODE=d.mode;try{localStorage.setItem('mode',MODE)}catch(e){}render();return}
 if(d.chip){S.chips.has(d.chip)?S.chips.delete(d.chip):S.chips.add(d.chip);render();return}
 if(t.id==='arch'){S.arch=!S.arch;render();scrollTo(0,0);return}
 if(d.claim){e.stopPropagation();doClaim(d.claim,t);return}
