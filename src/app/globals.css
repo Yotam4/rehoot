@@ -171,3 +171,24 @@ dt{color:var(--mut)}dd{margin:0}
 .li .taken{height:44px;padding:0 6px;background:none;font-size:13px}
 .li .need{color:light-dark(#0b6b3a,#8fe0b0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* --- app additions (not in the mock) --- */
+.nav a{flex:1;padding:10px 0 12px;font-size:12px;color:var(--mut);display:grid;justify-items:center;gap:2px;min-height:56px;text-decoration:none}
+.nav a[aria-current=page]{color:var(--ink);font-weight:600}
+.nav a svg{width:24px;height:24px}
+/* dropdown filters beside the date sort: native selects (the phone's own picker), styled as chips */
+.drops{display:flex;gap:8px;overflow-x:auto;padding:0 16px 12px;scrollbar-width:none}
+.drops::-webkit-scrollbar{display:none}
+.drop{flex:none;position:relative;display:inline-flex;align-items:center}
+.drop select{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;height:36px;padding-inline:14px 30px;font:inherit;font-size:14px;cursor:pointer}
+.drop.on select{background:var(--btn);color:var(--btnInk);border-color:var(--btn)}
+.drop::after{content:"";position:absolute;inset-inline-end:13px;top:50%;width:6px;height:6px;border-inline-end:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.drop.on::after{color:var(--btnInk)}
+.clear{flex:none;border:0;background:none;color:var(--mut);text-decoration:underline;font-size:14px;min-height:36px;padding:0 6px;cursor:pointer}
+.ph-hint{position:absolute;bottom:10px;inset-inline-start:10px;background:rgba(0,0,0,.55);color:#fff;border-radius:6px;padding:1px 6px;font-size:11px}
+.claim[aria-busy=true]{opacity:.6}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skel{background:var(--soft);border-radius:18px;height:320px}
+.fix{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px}
+.fix select{height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;padding:0 8px}
+.need-ink{color:light-dark(#0b6b3a,#8fe0b0)}

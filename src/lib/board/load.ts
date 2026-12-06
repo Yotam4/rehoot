@@ -1,0 +1,49 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { EMPTY_STATE, type BoardFind, type Member, type Need } from "./types";
+
+export const BOARD_CAP = 200;
+const SIGN_SECONDS = 60 * 60;
+const COLS =
+  "source_id,title,price_ils,city,area,category,dimensions,condition_note,to_check,pickup_note,car_fit,floor,elevator,needs_disassembly," +
+  "condition_score,condition_reason,worth_score,worth_reason,est_new_price_ils,brand_model,age_years,standout,need_key,listing_url,source_site," +
+  "listed_at,last_seen_live_at,pickup_deadline,created_at," +
+  "find_state(claimed_by,claimed_at,destination,destination_member,status,availability_confirmed_at,confirmed_by)," +
+  "find_photos(storage_path,position,origin)";
+
+type Row = Omit<BoardFind, "state" | "photos"> & {
+  find_state: BoardFind["state"] | BoardFind["state"][] | null;
+  find_photos: { storage_path: string; position: number; origin: "yotis" | "member_upload" }[];
+};
+
+/** One embedded read (no N+1), one batch of signed URLs, members + needs in parallel. */
+export async function loadBoard(sb: SupabaseClient): Promise<{ finds: BoardFind[]; members: Member[]; needs: Need[]; capped: boolean }> {
+  const [findsRes, membersRes, needsRes] = await Promise.all([
+    sb.from("finds").select(COLS).eq("on_board", true).order("created_at", { ascending: false }).order("source_id").limit(BOARD_CAP + 1),
+    sb.from("members").select("id, display_name, is_owner").is("revoked_at", null).order("created_at"),
+    sb.from("needs").select("key, name, category, status, target, owned"),
+  ]);
+  if (findsRes.error) throw findsRes.error;
+  const rows = (findsRes.data ?? []) as unknown as Row[];
+  const capped = rows.length > BOARD_CAP;
+  const list = rows.slice(0, BOARD_CAP);
+
+  const paths = list.flatMap((r) => r.find_photos.map((p) => p.storage_path));
+  const urls = new Map<string, string>();
+  if (paths.length) {
+    const { data } = await sb.storage.from("photos").createSignedUrls(paths, SIGN_SECONDS);
+    for (const s of data ?? []) if (s.signedUrl && s.path) urls.set(s.path, s.signedUrl);
+  }
+
+  const finds = list.map(({ find_state, find_photos, ...f }) => {
+    const st = Array.isArray(find_state) ? find_state[0] : find_state;
+    return {
+      ...f,
+      state: st ?? EMPTY_STATE,
+      photos: [...find_photos]
+        .sort((a, b) => a.position - b.position)
+        .flatMap((p) => (urls.has(p.storage_path) ? [{ url: urls.get(p.storage_path)!, origin: p.origin }] : [])),
+    } as BoardFind;
+  });
+  return { finds, members: (membersRes.data ?? []) as Member[], needs: (needsRes.data ?? []) as Need[], capped };
+}
