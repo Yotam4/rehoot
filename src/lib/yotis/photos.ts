@@ -126,6 +126,9 @@ export async function importPhotos(
     if (path) paths.push(path);
     else warnings.push("upload_failed");
   }
+  // photos were sent but none could be used (CDN down, host not allowed…): keep what the find shows.
+  // Only an explicit `photos: []` clears them.
+  if (photos.length > 0 && paths.length === 0) return { saved: 0, warnings };
   try {
     const { data, error } = await sb.rpc("photos_replace_yotis", { p_source_id: sourceId, p_paths: paths, p_at: at });
     if (error) throw error;

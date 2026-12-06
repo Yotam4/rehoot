@@ -227,6 +227,23 @@ describe("photos via PUT (base64)", () => {
     expect(await exists(orphan)).toBe(false);
   });
 
+  it("a newer PUT that CLEARS photos is newer: an older PUT landing late is superseded (review R3 M2)", async () => {
+    await put("p9", find({ yotis_updated_at: ts(10) }));
+    expect(await importPhotos(admin(), "p9", [], ts(10))).toEqual({ saved: 0, warnings: [] });
+    expect(await importPhotos(admin(), "p9", await img("#159"), ts(5))).toEqual({ saved: 0, warnings: ["superseded"] });
+    expect(await yotisPaths("p9")).toEqual([]);
+  });
+
+  it("photos sent but none usable → the find keeps the photos it has; [] clears them", async () => {
+    await put("pa", find({ photos: [{ data: await png("#159", 300) }] }));
+    const [before] = await yotisPaths("pa");
+    const r = await put("pa", find({ yotis_updated_at: ts(2), photos: [{ url: "https://evil.com/x.jpg" }] }));
+    expect(r.body).toMatchObject({ photos_saved: 0, warnings: ["host_not_allowed"] });
+    expect(await yotisPaths("pa")).toEqual([before]);
+    await put("pa", find({ yotis_updated_at: ts(3), photos: [] }));
+    expect(await yotisPaths("pa")).toEqual([]);
+  });
+
   it("the same image twice in one PUT is stored once", async () => {
     await put("p8", find({ photos: [{ data: await png("#777", 300) }, { data: await png("#777", 300) }] }));
     expect((await yotisPaths("p8")).length).toBe(1);

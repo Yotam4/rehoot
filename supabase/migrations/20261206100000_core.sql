@@ -82,7 +82,6 @@ create table public.find_photos (
   storage_path text not null,
   origin text not null check (origin in ('yotis','member_upload')),
   uploaded_by uuid references public.members (id),
-  yotis_at timestamptz, -- yotis rows: the yotis_updated_at of the PUT that brought this photo
   created_at timestamptz not null default now(),
   primary key (source_id, position)
 );

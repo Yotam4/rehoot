@@ -93,6 +93,10 @@ Each item is **either** `{"url": "https://cdn.agora.co.il/…"}` **or** `{"data"
   `host_not_allowed`, `redirect_blocked`, `not_image`, `too_large`, `slots_full`.
   `superseded` means a newer PUT of yours (by `yotis_updated_at`) already set this find's photos,
   so these were not used.
+- If none of the photos you send can be used, the find keeps the photos it already has.
+  `"photos": []` clears them; leaving `photos` out keeps them.
+- In free text, write dates with a 4-digit year (`02.12.2026`). A run of digits shaped like a phone
+  number (`03-12-26`, `054…`) is refused as `phone`.
 
 ## 5. Needs (the checklist snapshot)
 

@@ -9,26 +9,37 @@ on conflict (id) do update set public = false, file_size_limit = 2097152, allowe
 
 -- YOTIS replaces its own photos. Member uploads are kept and keep their slots; YOTIS fills
 -- what is left (max 4). Returns the storage paths no longer referenced (the caller deletes them).
--- p_at is the yotis_updated_at of the PUT that sent these photos. If the find already holds YOTIS
--- photos from a newer PUT, this older one finished late: nothing changes and it returns NULL
--- ("superseded"). Compared with the photo rows' own yotis_at, not finds.yotis_updated_at, which a
--- PUT without photos or a hide also moves (review R2 M2).
+-- The photo clock: the yotis_updated_at of the PUT that last SET a find's photos — including a PUT
+-- that cleared them (photos: []). Written only by photos_replace_yotis; nobody else reads it (RLS on,
+-- no policy, no grant). Not finds.yotis_updated_at, which a photo-less PUT or a hide also moves
+-- (review R2 M2), and not the photo rows, which a clearing PUT leaves none of (review R3 M2).
+create table public.yotis_photo_sets (
+  source_id text primary key references public.finds (source_id) on delete cascade,
+  at timestamptz not null
+);
+alter table public.yotis_photo_sets enable row level security;
+revoke all on public.yotis_photo_sets from anon, authenticated;
+
+-- p_at is the yotis_updated_at of the PUT that sent these photos. If a newer PUT already set the
+-- photos, this one finished late: nothing changes and it returns NULL ("superseded").
 create or replace function public.photos_replace_yotis(p_source_id text, p_paths text[], p_at timestamptz) returns text[]
 language plpgsql security definer set search_path = '' as $$
 declare v_old text[]; v_member public.find_photos[]; v_room int; v_keep text[]; v_drop text[]; i int := 0; r public.find_photos; p text;
 begin
   perform 1 from public.finds where source_id = p_source_id for update;
   if not found then raise exception 'not_found' using errcode = 'P0002'; end if;
-  if exists (select 1 from public.find_photos where source_id = p_source_id and origin = 'yotis' and yotis_at > p_at) then
+  if exists (select 1 from public.yotis_photo_sets where source_id = p_source_id and at > p_at) then
     return null;
   end if;
+  insert into public.yotis_photo_sets (source_id, at) values (p_source_id, p_at)
+  on conflict (source_id) do update set at = excluded.at;
   select coalesce(array_agg(storage_path), '{}') into v_old from public.find_photos where source_id = p_source_id and origin = 'yotis';
   select coalesce(array_agg(fp order by position), '{}') into v_member from public.find_photos fp where source_id = p_source_id and origin = 'member_upload';
   v_room := greatest(0, 4 - coalesce(array_length(v_member, 1), 0));
   v_keep := coalesce(p_paths[1:v_room], '{}');
   delete from public.find_photos where source_id = p_source_id;
   foreach p in array v_keep loop
-    insert into public.find_photos (source_id, position, storage_path, origin, yotis_at) values (p_source_id, i, p, 'yotis', p_at); i := i + 1;
+    insert into public.find_photos (source_id, position, storage_path, origin) values (p_source_id, i, p, 'yotis'); i := i + 1;
   end loop;
   foreach r in array v_member loop
     insert into public.find_photos (source_id, position, storage_path, origin, uploaded_by, created_at)
