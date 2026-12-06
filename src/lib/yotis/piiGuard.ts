@@ -4,11 +4,17 @@
 export type PiiKind = "phone" | "chat_link" | "street" | "email";
 export type PiiHit = { field: string; kind: PiiKind };
 
+const CHAT_LINK = /(?:wa\.me|whatsapp\.com|t\.me\/|telegram\.me|m\.me\/|messenger\.com|facebook\.com\/messages|fb\.com\/messages)/i;
+// Invisible marks a copied number can carry (zero-width, bidi marks/isolates, BOM): removed before
+// scanning so "054\u200F-1234567" is still a phone number.
+const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
+
 const PATTERNS: [PiiKind, RegExp][] = [
-  ["chat_link", /(?:wa\.me|whatsapp\.com|t\.me\/|telegram\.me|m\.me\/)/i],
-  ["phone", /(?:\+?972[\s-]?|\b0)(?:5\d|[2-489]|7\d)(?:[\s-]?\d){7}(?!\d)/],
-  // "רחוב בן יהודה 12", "רח׳ דיזנגוף 100", "שד' רוטשילד 5", "ברחוב הרצל 3"
-  ["street", /(?:רחוב|רח['׳]|שד['׳]|שדרות|שד\.)\s*[^\d\n]{2,30}?\s\d{1,4}(?!\d)/],
+  ["chat_link", CHAT_LINK],
+  // 054-1234567 · (054) 123-4567 · 054.123.4567 · 054 - 1234567 · +972 54 123 4567 · 03-6123456
+  ["phone", /(?:\+?\(?972\)?[\s.\-]*\(?|(?<!\d)\(?0)(?:5\d|[2-489]|7\d)\)?(?:[\s.\-]*\d){7}(?!\d)/],
+  // "רחוב בן יהודה 12", "רח׳ דיזנגוף 100", "שד' רוטשילד 5", "רח’ הרצל 12" (iOS apostrophe), "ברחוב הרצל 3"
+  ["street", /(?:רחוב|רח['׳’`]|שד['׳’`]|שדרות|שד\.)\s*[^\d\n]{2,30}?\s\d{1,4}(?!\d)/],
   ["street", /\b\d{1,4}\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\s+(?:St|Street|Ave|Avenue|Rd|Road|Blvd)\b/],
   ["email", /\S+@\S+\.\S+/],
 ];
@@ -17,7 +23,8 @@ const CHAT_HOSTS = /(^|\.)(wa\.me|whatsapp\.com|t\.me|telegram\.me|m\.me|messeng
 const NOT_SCANNED = new Set(["listing_url", "yotis_updated_at", "listed_at", "last_seen_live_at", "pickup_deadline", "photos"]);
 
 export function scanText(field: string, value: string): PiiHit | null {
-  for (const [kind, re] of PATTERNS) if (re.test(value)) return { field, kind };
+  const text = value.replace(INVISIBLE, "");
+  for (const [kind, re] of PATTERNS) if (re.test(text)) return { field, kind };
   return null;
 }
 
@@ -27,7 +34,8 @@ export function findPii(input: Record<string, unknown>, prefix = ""): PiiHit | n
     const field = prefix + k;
     if (k === "listing_url" && typeof v === "string") {
       try {
-        if (CHAT_HOSTS.test(new URL(v).hostname)) return { field, kind: "chat_link" };
+        const u = new URL(v);
+        if (CHAT_HOSTS.test(u.hostname) || CHAT_LINK.test(u.hostname + u.pathname)) return { field, kind: "chat_link" };
       } catch {
         /* schema already refuses a bad URL */
       }

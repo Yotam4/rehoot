@@ -44,7 +44,14 @@ export function PhotoViewer({ find, state, onClose }: { find: BoardFind | null; 
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // a swipe-down close must not scroll the board behind it
+    const html = document.documentElement;
+    const prevOverflow = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      html.style.overflow = prevOverflow;
+    };
   }, [open, onClose]);
 
   if (!open || !find || !state) return null;
@@ -79,7 +86,7 @@ export function PhotoViewer({ find, state, onClose }: { find: BoardFind | null; 
         }}
       >
         {find.photos.map((p, i) => (
-          <div key={p.url}>
+          <div key={i}>
             {/* eslint-disable-next-line @next/next/no-img-element -- signed URL from the private bucket */}
             <img src={p.url} alt={`תמונה ${i + 1} מתוך ${n} של ${find.title}`} draggable={false} />
           </div>
@@ -88,7 +95,7 @@ export function PhotoViewer({ find, state, onClose }: { find: BoardFind | null; 
       {n > 1 && (
         <div className="vdots" aria-hidden="true">
           {find.photos.map((p, i) => (
-            <i key={p.url} className={i === cur ? "on" : ""} />
+            <i key={i} className={i === cur ? "on" : ""} />
           ))}
         </div>
       )}

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { admin, anonUser, hashToken, makeInvite, memberClient, resetDb } from "./helpers";
+import { admin, anonUser, hashToken, insertFind, makeInvite, memberClient, resetDb } from "./helpers";
 
 beforeEach(resetDb);
 
@@ -106,6 +106,20 @@ describe("owner invite management", () => {
     expect(error?.message).toBe("invite_invalid");
   });
 
+  it("revoking a member puts their open claims back on the board; archived history stays", async () => {
+    const o = await memberClient("יותם", { owner: true });
+    const m = await memberClient("דנה");
+    const open = await insertFind();
+    const done = await insertFind();
+    await m.client.rpc("claim_find", { p_source_id: open });
+    await m.client.rpc("claim_find", { p_source_id: done });
+    await m.client.rpc("set_find_status", { p_source_id: done, p_status: "collected" });
+    await o.client.rpc("owner_revoke_member", { p_member: m.memberId });
+    const st = async (id: string) => (await admin().from("find_state").select("claimed_by, status").eq("source_id", id).single()).data;
+    expect(await st(open)).toEqual({ claimed_by: null, status: "active" });
+    expect(await st(done)).toEqual({ claimed_by: m.memberId, status: "collected" });
+  });
+
   it("the owner cannot revoke themselves", async () => {
     const o = await memberClient("יותם", { owner: true });
     expect((await o.client.rpc("owner_revoke_member", { p_member: o.memberId })).error?.message).toBe("cannot_revoke_self");
@@ -121,6 +135,14 @@ describe("owner invite management", () => {
 });
 
 describe("bootstrap_owner_invite", () => {
+  it("a signed-in stranger cannot mint the first owner invite on an empty board (review R1 H1)", async () => {
+    // no owner exists yet: the only thing that can stop this call is the grant
+    const { data, error } = await (await anonUser()).rpc("bootstrap_owner_invite");
+    expect(error?.code).toBe("42501");
+    expect(data).toBeNull();
+    expect((await admin().from("invites").select("id")).data).toEqual([]);
+  });
+
   it("service-only, and refused once an owner exists", async () => {
     const { data: token, error } = await admin().rpc("bootstrap_owner_invite");
     expect(error).toBeNull();

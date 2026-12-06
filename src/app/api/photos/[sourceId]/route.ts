@@ -1,6 +1,6 @@
 import { adminClient } from "@/lib/supabase/admin";
 import { sessionClient } from "@/lib/supabase/server";
-import { BUCKET, MAX_BYTES, storeWebp, toWebp } from "@/lib/yotis/photos";
+import { MAX_BYTES, removeUnreferenced, storeWebp, toWebp } from "@/lib/yotis/photos";
 import { SourceId } from "@/lib/yotis/schema";
 
 const json = (b: unknown, s = 200) => Response.json(b, { status: s, headers: { "cache-control": "no-store" } });
@@ -28,7 +28,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ sourceId: stri
   if (!path) return json({ error: "upload_failed" }, 502);
   const { error } = await sb.rpc("photos_add_member", { p_source_id: id.data, p_path: path, p_member: memberId });
   if (error) {
-    await sb.storage.from(BUCKET).remove([path]);
+    await removeUnreferenced(sb, [path]); // the same image may already be on this find
     if (error.message === "photos_full") return json({ error: "photos_full" }, 409);
     if (error.message === "not_found") return json({ error: "not_found" }, 404);
     return json({ error: "rejected" }, 400);

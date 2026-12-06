@@ -109,6 +109,19 @@ await Y.waitForTimeout(1500);
 const { data: ms } = await admin.from("find_state").select("claimed_by").eq("source_id", "sample-mirror");
 check("double claim: exactly one holder", ms?.length === 1 && !!ms[0].claimed_by);
 
+// 6b. review R1: a fast second tap on your own fresh claim must not tell you someone has it
+const toasts = [];
+await N.locator("[data-sonner-toast]").first().waitFor({ state: "detached", timeout: 10000 }).catch(() => {}); // step 6's toasts gone
+const chair = N.locator(".cardx", { hasText: "כיסא" }).first();
+const chairBtn = chair.getByRole("button", { name: "אני על זה" });
+const srcBefore = await N.locator(".cardx img").first().getAttribute("src");
+await chairBtn.click();
+await chair.locator("button.claim").click({ timeout: 300 }).catch(() => {}); // the stale button, tapped again
+await N.waitForTimeout(1500);
+toasts.push(...(await N.locator("[data-sonner-toast]").allTextContents()));
+check("a second tap right after claiming gives no 'X כבר על זה' about yourself", !toasts.some((t) => /כבר על זה/.test(t)), toasts.join(" | "));
+check("photo URLs stay the same across a live refresh (browser cache holds)", (await N.locator(".cardx img").first().getAttribute("src")) === srcBefore);
+
 // 7. YOTIS end to end
 const t = (min) => new Date(Date.now() + min * 60e3).toISOString();
 await yotis("e2e-desk", { title: "דוגמה · שולחן כתיבה לבן", category: "bedrooms", price_ils: 200, city: "תל אביב", area: "tel_aviv", listing_url: "https://www.agora.co.il/sample/desk", source_site: "דוגמה", yotis_updated_at: t(1), listed_at: t(0) });
@@ -132,8 +145,10 @@ await N.locator(".sheet.on h3").waitFor();
 await N.waitForTimeout(500);
 check("sheet keeps found ≠ confirmed apart", (await N.locator(".sheet.on", { hasText: "לא אושר מול המוכר" }).count()) === 1);
 await shot(N, "04-sheet");
-await N.keyboard.press("Escape").catch(() => {});
-await N.locator(".scrim.on").click({ position: { x: 10, y: 10 } });
+check("while the sheet is open the board behind it is inert", (await N.locator("[data-behind-sheet][inert]").count()) === 2);
+await N.keyboard.press("Escape");
+await N.waitForTimeout(300);
+check("Escape closes the sheet and the board is live again", (await N.locator(".sheet.on").count()) === 0 && (await N.locator("[inert]").count()) === 0);
 await N.locator(".cardx", { hasText: "ספת שלושה" }).locator(".ph").click();
 await N.locator(".viewer.on").waitFor();
 await N.waitForTimeout(500);

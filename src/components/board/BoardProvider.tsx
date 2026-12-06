@@ -29,9 +29,24 @@ export function BoardProvider({ finds, members, needs, me, nowIso, children }: {
     const sb = browserClient();
     const ch = sb.channel("finds-live");
     ch.on("postgres_changes", { event: "UPDATE", schema: "public", table: "board_pulse" }, refresh);
-    ch.subscribe();
+    // A rejoin doesn't replay what was missed while the socket was down (phone asleep, network
+    // switch), and the server `now` gets old: catch up on every re-subscribe after the first, and
+    // whenever the tab becomes visible again.
+    let joined = false;
+    ch.subscribe((status) => {
+      if (status !== "SUBSCRIBED") return;
+      if (joined) refresh();
+      joined = true;
+    });
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", refresh);
     return () => {
       if (timer.current) clearTimeout(timer.current);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", refresh);
       sb.removeChannel(ch);
     };
   }, [refresh]);
@@ -50,13 +65,18 @@ export function BoardProvider({ finds, members, needs, me, nowIso, children }: {
     () => ({ me, members, needs, now, refresh, open: setOpenId, view: (id, index, from) => setViewer({ id, index, from }) }),
     [me, members, needs, now, refresh],
   );
+  const closeSheet = useCallback(() => setOpenId(null), []);
+  const closeViewer = useCallback(() => setViewer(null), []);
   const viewerFind = viewer ? (finds.find((f) => f.source_id === viewer.id) ?? null) : null;
 
   return (
     <Ctx.Provider value={ctx}>
-      {children}
-      <FindSheet find={openFind} onClose={() => setOpenId(null)} />
-      <PhotoViewer find={viewerFind} state={viewer} onClose={() => setViewer(null)} />
+      {/* the screen behind the sheet: made inert while it is open (FindSheet) */}
+      <div data-behind-sheet="" style={{ display: "contents" }}>
+        {children}
+      </div>
+      <FindSheet find={openFind} onClose={closeSheet} />
+      <PhotoViewer find={viewerFind} state={viewer} onClose={closeViewer} />
     </Ctx.Provider>
   );
 }

@@ -49,7 +49,7 @@ export async function PUT(req: Request, ctx: Ctx) {
   }
   let photos_saved = 0;
   let warnings: string[] = [];
-  if (outcome === "ok" && photos) ({ saved: photos_saved, warnings } = await importPhotos(sb, g.id, photos));
+  if (outcome === "ok" && photos) ({ saved: photos_saved, warnings } = await importPhotos(sb, g.id, photos, find.yotis_updated_at));
   await logEvent("PUT /finds", g.id, outcome as "ok" | "ignored_stale", warnings.length ? `photos:${warnings.join(",")}` : undefined);
   return json({ outcome, source_id: g.id, photos_saved, warnings });
 }
@@ -66,7 +66,11 @@ export async function DELETE(req: Request, ctx: Ctx) {
   if (g instanceof Response) return g;
   // YOTIS may send ?at=<its yotis_updated_at> so hide/show ordering follows its own clock.
   const atRaw = new URL(req.url).searchParams.get("at");
-  const at = atRaw && !Number.isNaN(Date.parse(atRaw)) ? new Date(atRaw).toISOString() : new Date().toISOString();
+  if (atRaw !== null && Number.isNaN(Date.parse(atRaw))) {
+    await logEvent("DELETE /finds", g.id, "rejected", "bad_at");
+    return json({ error: "invalid", field: "at", message: "at must be an ISO date-time (encode + as %2B)" }, 400);
+  }
+  const at = atRaw !== null ? new Date(atRaw).toISOString() : new Date().toISOString();
   const { data, error } = await adminClient().rpc("yotis_hide_find", { p_source_id: g.id, p_at: at });
   if (error) return json({ error: "rejected", code: error.code }, 400);
   await logEvent("DELETE /finds", g.id, data === "ok" ? "ok" : data === "not_found" ? "rejected" : "ignored_stale", data === "not_found" ? "not_found" : undefined);

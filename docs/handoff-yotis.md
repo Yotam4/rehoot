@@ -22,7 +22,7 @@ A wrong or missing key → `401 {"error":"unauthorized"}` and nothing changes.
 | --- | --- | --- |
 | `PUT /api/yotis/finds/{sourceId}` | A new find you want on the board, or **any** change to one (price, photos, scores, "still live") | a Find (section 3) |
 | `PUT /api/yotis/finds/{sourceId}` with `"on_board": false` | The listing is gone, sold, or no longer worth showing | the same Find, `on_board:false` |
-| `DELETE /api/yotis/finds/{sourceId}?at=<your yotis_updated_at>` | Same as above, without a body | none |
+| `DELETE /api/yotis/finds/{sourceId}?at=<your yotis_updated_at>` | Same as above, without a body. URL-encode `at` (`+` → `%2B`); an unparseable `at` → 400 | none |
 | `GET /api/yotis/finds/{sourceId}` | Check what the board stored | none |
 | `PUT /api/yotis/needs` | After any change to the Notion checklist `מלאי וציוד לדירה`, or hourly | `{ "needs": [...] }` (section 5) |
 

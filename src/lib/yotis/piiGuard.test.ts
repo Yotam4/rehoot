@@ -17,13 +17,23 @@ describe("caught", () => {
     ["איסוף מרחוב בן יהודה 12, תל אביב", "street"],
     ["12 Herzl Street", "street"],
     ["seller@example.com", "email"],
+    // review R1 M2: realistic copied formats
+    ["(054) 123-4567", "phone"],
+    ["054.123.4567", "phone"],
+    ["054 - 1234567", "phone"],
+    ["054\u200F-1234567", "phone"],
+    ["05\u200B4-123\u200E4567", "phone"],
+    ["+972 (54) 123-4567", "phone"],
+    ["רח’ הרצל 12", "street"],
+    ["messenger.com/t/123456", "chat_link"],
+    ["facebook.com/messages/t/123456", "chat_link"],
   ])("%s → %s", (text, kind) => {
     expect(scanText("f", text)?.kind).toBe(kind);
   });
 });
 
 describe("not caught (no false positives)", () => {
-  it.each(["200×90×85 ס״מ", "קומה 3 בלי מעלית", "דגם RT45, 6 שנים", "מחיר ₪600", "רוחב 160, עומק 200", "איסוף מתל אביב, באזור הצפון", "4 כיסאות ב־2026"])(
+  it.each(["200×90×85 ס״מ", "קומה 3 בלי מעלית", "דגם RT45, 6 שנים", "מחיר ₪600", "רוחב 160, עומק 200", "איסוף מתל אביב, באזור הצפון", "4 כיסאות ב־2026", "מידות (200) 90.5 - 75", "שנת 2019, 3 מגירות", "₪1,200 (חדש 4,500)"])(
     "%s",
     (text) => expect(scanText("f", text)).toBeNull(),
   );
@@ -36,5 +46,7 @@ describe("findPii", () => {
   it("refuses a chat host as listing_url but ignores a normal listing", () => {
     expect(findPii({ listing_url: "https://wa.me/123" })?.kind).toBe("chat_link");
     expect(findPii({ listing_url: "https://www.agora.co.il/toGet.asp?id=0521234567" })).toBeNull();
+    expect(findPii({ listing_url: "https://www.facebook.com/messages/t/123456" })?.kind).toBe("chat_link");
+    expect(findPii({ listing_url: "https://www.facebook.com/marketplace/item/123456" })).toBeNull();
   });
 });

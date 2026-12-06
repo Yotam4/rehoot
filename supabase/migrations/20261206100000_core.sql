@@ -152,7 +152,8 @@ create policy members_read on public.members for select to authenticated using (
 create policy finds_read on public.finds for select to authenticated using (on_board and (select public.is_active_member()));
 create policy photos_read on public.find_photos for select to authenticated using ((select public.is_active_member())
   and exists (select 1 from public.finds f where f.source_id = find_photos.source_id and f.on_board));
-create policy state_read on public.find_state for select to authenticated using ((select public.is_active_member()));
+create policy state_read on public.find_state for select to authenticated using ((select public.is_active_member())
+  and exists (select 1 from public.finds f where f.source_id = find_state.source_id and f.on_board));
 create policy needs_read on public.needs for select to authenticated using ((select public.is_active_member()));
 create policy devices_owner on public.devices for select to authenticated using ((select public.is_owner()));
 create policy invites_owner on public.invites for select to authenticated using ((select public.is_owner()));

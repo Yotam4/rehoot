@@ -54,7 +54,8 @@ export function applyView(finds: BoardFind[], v: View, ctx: { me: string; needs:
   const out = finds.filter((f) => {
     if (ctx.archive ? f.state.status === "active" : f.state.status !== "active") return false;
     if (!ctx.archive && !byTab(f, v.tab, ctx.me)) return false;
-    for (const c of v.chips) {
+    // chips aren't shown in the archive, so they don't filter it (else "הארכיון ריק" lies)
+    for (const c of ctx.archive ? [] : v.chips) {
       if (c === "need" && !(f.need_key && open.has(f.need_key))) return false;
       if (c === "free_price" && f.price_ils !== 0) return false;
       if (c === "car" && f.car_fit !== "car") return false;

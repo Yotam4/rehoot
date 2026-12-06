@@ -1,9 +1,10 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { adminClient } from "@/lib/supabase/admin";
+import { signPhotoUrls } from "./signedUrls";
 import { EMPTY_STATE, type BoardFind, type Member, type Need } from "./types";
 
 export const BOARD_CAP = 200;
-const SIGN_SECONDS = 60 * 60;
 const COLS =
   "source_id,title,price_ils,city,area,category,dimensions,condition_note,to_check,pickup_note,car_fit,floor,elevator,needs_disassembly," +
   "condition_score,condition_reason,worth_score,worth_reason,est_new_price_ils,brand_model,age_years,standout,need_key,listing_url,source_site," +
@@ -29,11 +30,8 @@ export async function loadBoard(sb: SupabaseClient): Promise<{ finds: BoardFind[
   const list = rows.slice(0, BOARD_CAP);
 
   const paths = list.flatMap((r) => r.find_photos.map((p) => p.storage_path));
-  const urls = new Map<string, string>();
-  if (paths.length) {
-    const { data } = await sb.storage.from("photos").createSignedUrls(paths, SIGN_SECONDS);
-    for (const s of data ?? []) if (s.signedUrl && s.path) urls.set(s.path, s.signedUrl);
-  }
+  // `paths` came from the member's own RLS read (on-board finds only); the server signs them.
+  const urls = paths.length ? await signPhotoUrls(adminClient(), paths) : new Map<string, string>();
 
   const finds = list.map(({ find_state, find_photos, ...f }) => {
     const st = Array.isArray(find_state) ? find_state[0] : find_state;

@@ -53,6 +53,10 @@ begin
   if p_member = public.current_member_id() then raise exception 'cannot_revoke_self' using errcode = '22023'; end if;
   update public.members set revoked_at = now() where id = p_member;
   update public.invites set revoked_at = now() where member_id = p_member and used_at is null;
+  -- a former roommate's open claims go back on the board (archived history keeps its name)
+  update public.find_state set claimed_by = null, claimed_at = null, destination = null, destination_member = null,
+    availability_confirmed_at = null, confirmed_by = null, updated_at = now(), updated_by = public.current_member_id()
+   where claimed_by = p_member and status = 'active';
 end $$;
 
 -- service-only: the first owner invite (bootstrap script)
@@ -71,6 +75,9 @@ revoke execute on function public.redeem_invite(text,text), public.owner_create_
   public.owner_revoke_device(uuid), public.owner_revoke_member(uuid), public.bootstrap_owner_invite() from public, anon;
 grant execute on function public.redeem_invite(text,text), public.owner_create_invite(uuid), public.owner_revoke_invite(uuid),
   public.owner_revoke_device(uuid), public.owner_revoke_member(uuid) to authenticated;
+-- Supabase's default privileges grant EXECUTE on new functions to authenticated too: revoke it, or
+-- any anonymous sign-in could mint the first owner invite (review R1 H1).
+revoke execute on function public.bootstrap_owner_invite() from authenticated;
 grant execute on function public.bootstrap_owner_invite() to service_role;
 
 

@@ -71,6 +71,8 @@ button,a,input{-webkit-tap-highlight-color:transparent}
 .nav button[aria-current=page]{color:var(--ink);font-weight:600}
 .nav svg{width:24px;height:24px}
 /* sheet */
+.sheet-x{position:absolute;top:6px;inset-inline-end:8px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--mut);display:grid;place-items:center;cursor:pointer;z-index:2}
+.sheet-x:focus-visible{outline:2px solid currentColor}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);opacity:0;transition:opacity .3s;z-index:20;pointer-events:none}
 .scrim.on{opacity:1;pointer-events:auto}
 .sheet{position:fixed;bottom:0;inset-inline:0;max-width:440px;margin:0 auto;background:var(--bg);border-radius:20px 20px 0 0;z-index:21;max-height:90vh;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .42s cubic-bezier(.32,.72,0,1)}

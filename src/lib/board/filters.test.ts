@@ -32,6 +32,10 @@ describe("tabs and counts", () => {
     expect(run(all, {}).length).toBe(3);
     expect(run(all, {}, true)).toEqual([done.source_id]);
   });
+  it("the archive ignores the (hidden) chips but keeps search/dropdowns (review R1 M3)", () => {
+    expect(run(all, { chips: ["free_price", "room"] }, true)).toEqual([done.source_id]);
+    expect(run(all, { category: "kitchen" }, true)).toEqual([]);
+  });
   it("counts skip the archive", () => expect(counts(all, me)).toEqual({ all: 3, free: 1, mine: 1, others: 1 }));
 });
 

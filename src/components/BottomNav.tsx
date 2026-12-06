@@ -11,7 +11,7 @@ const NAV = [
 export function BottomNav({ isOwner }: { isOwner: boolean }) {
   const path = usePathname();
   return (
-    <nav className="nav" aria-label="ניווט">
+    <nav className="nav" aria-label="ניווט" data-behind-sheet="">
       {NAV.filter((n) => !n.ownerOnly || isOwner).map((n) => (
         <Link key={n.href} href={n.href} aria-current={path === n.href ? "page" : undefined}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">

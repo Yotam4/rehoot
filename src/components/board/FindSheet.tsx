@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { browserClient } from "@/lib/supabase/browser";
 import { ago, deadlineLabel, freshness, ils, priceLabel } from "@/lib/board/format";
 import { rpcMessage } from "@/lib/board/rpcErrors";
+import { useAwaitServer } from "@/lib/useAwaitServer";
 import { CAR_LABEL, CATEGORY_LABEL, type BoardFind } from "@/lib/board/types";
 import { ClaimControl } from "./ClaimControl";
 import { ListingLink, needFor, Photo } from "./bits";
@@ -16,12 +17,24 @@ export function FindSheet({ find, onClose }: { find: BoardFind | null; onClose: 
   const start = useRef<number | null>(null);
   const on = !!find;
 
+  // A modal dialog: focus moves in, Escape closes, the page behind is inert (no Tab into it, hidden
+  // from screen readers), focus returns to the opener on close.
   useEffect(() => {
     if (!on) return;
     const prev = document.activeElement as HTMLElement | null;
     ref.current?.focus();
-    return () => prev?.focus?.();
-  }, [on]);
+    const behind = [...document.querySelectorAll<HTMLElement>("[data-behind-sheet]")];
+    behind.forEach((el) => el.setAttribute("inert", ""));
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector(".viewer.on")) onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      behind.forEach((el) => el.removeAttribute("inert"));
+      prev?.focus?.();
+    };
+  }, [on, onClose]);
 
   return (
     <>
@@ -56,6 +69,13 @@ export function FindSheet({ find, onClose }: { find: BoardFind | null; onClose: 
         >
           <i />
         </div>
+        {on && (
+          <button className="sheet-x" onClick={onClose} aria-label="סגירה">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </button>
+        )}
         {find && <SheetBody find={find} onClose={onClose} />}
       </section>
     </>
@@ -64,8 +84,11 @@ export function FindSheet({ find, onClose }: { find: BoardFind | null; onClose: 
 
 function SheetBody({ find, onClose }: { find: BoardFind; onClose: () => void }) {
   const { me, members, needs, now, view, refresh } = useBoard();
-  const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
   const s = find.state;
+  // every write here changes find.state; hold the controls until the refreshed state arrives
+  const settle = useAwaitServer(JSON.stringify(s));
+  const busy = sending || settle.waiting;
   const mine = s.claimed_by === me.id;
   const can = mine || me.is_owner;
   const active = s.status === "active";
@@ -76,9 +99,10 @@ function SheetBody({ find, onClose }: { find: BoardFind; onClose: () => void }) 
 
   async function act(fn: string, args: Record<string, unknown>, ok: string, close = false) {
     if (busy) return;
-    setBusy(true);
+    setSending(true);
     const { error } = await browserClient().rpc(fn, { p_source_id: find.source_id, ...args });
-    setBusy(false);
+    setSending(false);
+    if (!error) settle.hold();
     toast(error ? rpcMessage(error) : ok);
     if (!error && close) onClose();
     refresh();

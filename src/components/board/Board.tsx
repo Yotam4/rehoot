@@ -48,6 +48,9 @@ export function Board({ finds, capped }: { finds: BoardFind[]; capped: boolean }
   const visible = applyView(finds, view, { me: me.id, needs, now, archive });
   const cnt = counts(finds, me.id);
   const filtered = isFiltered(view);
+  // in the archive the chips don't apply (they're hidden), but the search and dropdowns do
+  const archiveFiltered = archive && isFiltered({ ...view, chips: [] });
+  const archiveEmpty = archiveFiltered ? ["שום דבר בארכיון לא מתאים לסינון", "אפשר לנקות את הסינון למעלה."] : ["הארכיון ריק", "מה שנאסף או לא רלוונטי יופיע כאן."];
   const set = (p: Partial<View>) => {
     if (p.sort) setSort(p.sort);
     if (p.since) setSince(p.since);
@@ -123,8 +126,8 @@ export function Board({ finds, capped }: { finds: BoardFind[]; capped: boolean }
           visible.map((f) => <Item key={f.source_id} find={f} />)
         ) : (
           <div className="empty">
-            <strong>{archive ? "הארכיון ריק" : empty[0]}</strong>
-            {archive ? "מה שנאסף או לא רלוונטי יופיע כאן." : empty[1]}
+            <strong>{archive ? archiveEmpty[0] : empty[0]}</strong>
+            {archive ? archiveEmpty[1] : empty[1]}
           </div>
         )}
       </div>

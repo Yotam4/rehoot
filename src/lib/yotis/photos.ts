@@ -77,12 +77,28 @@ export async function storeWebp(sb: SupabaseClient, sourceId: string, webp: Buff
 }
 
 /**
+ * Deletes storage objects that no find_photos row references. Every delete goes through this:
+ * paths are content hashes, so the "same" object can belong to another row (a re-upload, an
+ * identical earlier import) and a blind remove would break it.
+ */
+export async function removeUnreferenced(sb: SupabaseClient, paths: string[]): Promise<void> {
+  const uniq = [...new Set(paths)];
+  if (!uniq.length) return;
+  const { data, error } = await sb.from("find_photos").select("storage_path").in("storage_path", uniq);
+  if (error) return; // unsure → keep the objects; an orphan costs bytes, a wrong delete costs a photo
+  const used = new Set((data ?? []).map((r: { storage_path: string }) => r.storage_path));
+  const drop = uniq.filter((p) => !used.has(p));
+  if (drop.length) await sb.storage.from(BUCKET).remove(drop).catch(() => {});
+}
+
+/**
  * Imports YOTIS's photos for one find. Never throws: a photo problem never fails the find.
  */
 export async function importPhotos(
   sb: SupabaseClient,
   sourceId: string,
   photos: PhotoInput[],
+  at: string,
   o: { hosts?: Set<string>; fetchImpl?: typeof fetch } = {},
 ): Promise<{ saved: number; warnings: PhotoWarning[] }> {
   const hosts = o.hosts ?? allowlist();
@@ -107,15 +123,15 @@ export async function importPhotos(
     } else warnings.push("upload_failed");
   }
   try {
-    const { data, error } = await sb.rpc("photos_replace_yotis", { p_source_id: sourceId, p_paths: paths });
+    const { data, error } = await sb.rpc("photos_replace_yotis", { p_source_id: sourceId, p_paths: paths, p_at: at });
     if (error) throw error;
     const dropped = (data as string[]) ?? [];
     const kept = paths.filter((p) => !dropped.includes(p)).length;
     if (kept < paths.length) warnings.push("slots_full");
-    if (dropped.length) await sb.storage.from(BUCKET).remove(dropped);
+    await removeUnreferenced(sb, dropped);
     return { saved: kept, warnings };
   } catch {
-    if (paths.length) await sb.storage.from(BUCKET).remove(paths).catch(() => {});
+    await removeUnreferenced(sb, paths);
     return { saved: 0, warnings: [...warnings, "upload_failed"] };
   }
 }
