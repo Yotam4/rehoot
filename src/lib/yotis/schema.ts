@@ -9,7 +9,7 @@ const https = () => z.url({ protocol: /^https$/ });
 /** An instant with an explicit offset — yotis_updated_at, and DELETE ?at=. */
 export const At = z.iso.datetime({ offset: true });
 
-export const CATEGORY = ["bedrooms", "living", "kitchen", "utility", "music", "decor"] as const;
+export const CATEGORY = ["bedrooms", "living", "kitchen", "utility", "music", "decor", "scooters"] as const;
 export const AREA = ["tel_aviv", "hod_hasharon", "hadera", "other"] as const;
 export const CAR_FIT = ["car", "maybe", "van"] as const;
 export const NEED_STATUS = ["נדרש", "אופציונלי", "בירור", "הושלם", "הצעה", "לא נדרש"] as const;
