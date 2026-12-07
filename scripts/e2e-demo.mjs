@@ -238,6 +238,29 @@ const sofaChat = Y.locator(".prow", { hasText: "ספת שלושה" }).locator("a
 check("pickup: WhatsApp chat link to the seller, no draft", (await sofaChat.getAttribute("href")) === "https://wa.me/972541234567");
 check("pickup: navigate to the address", (await Y.locator(".prow", { hasText: "ספת שלושה" }).locator("a.cta.sq:not(.wa)").getAttribute("href")) === wazeHref);
 check("pickup: no number → no chat link", (await Y.locator(".prow", { hasText: "מנורת עמידה" }).locator("a.cta.wa").count()) === 0);
+// route mode: hold = stop 1, taps add 2, 3; Google Maps link in that order
+const holdRow = async (text) => {
+  const box = await Y.locator(".prow", { hasText: text }).locator("button.row").boundingBox();
+  await Y.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await Y.mouse.down();
+  await Y.waitForTimeout(650);
+  await Y.mouse.up();
+};
+await holdRow("ספת שלושה");
+await Y.locator(".routebar").waitFor();
+check("route: holding an item makes it stop 1 and does not open it", (await Y.locator(".prow", { hasText: "ספת שלושה" }).locator(".stopn.on").textContent()) === "1" && (await Y.locator(".sheet.on").count()) === 0);
+await Y.locator(".prow", { hasText: "מראה גדולה" }).locator("button.row").click();
+await Y.locator(".prow", { hasText: "מנורת עמידה" }).locator("button.row").click();
+const nums = async () => Promise.all(["ספת שלושה", "מראה גדולה", "מנורת עמידה"].map(async (t) => (await Y.locator(".prow", { hasText: t }).locator(".stopn").textContent()) ?? ""));
+check("route: taps number the stops in order", (await nums()).join(",") === "1,2,3", (await nums()).join(","));
+const rHref = new URL(await Y.locator(".routebar a.claim").getAttribute("href"));
+check("route: Google Maps link, from here, sofa → mirror → lamp", rHref.host === "www.google.com" && !rHref.searchParams.has("origin") && rHref.searchParams.get("waypoints")?.split("|")[0] === "רחוב הרצל 12, רחובות (דוגמה)" && rHref.searchParams.get("destination") === "הוד השרון", rHref.toString());
+check("route: city-only stops are flagged", /לפי עיר בלבד/.test(await Y.locator(".routebar").innerText()));
+await shot(Y, "07b-pickup-route");
+await Y.locator(".prow", { hasText: "מראה גדולה" }).locator("button.row").click();
+check("route: tapping a stop takes it out and the rest renumber", (await nums()).join(",") === "1,,2", (await nums()).join(","));
+await Y.getByRole("button", { name: "ביטול" }).click();
+check("route: cancel leaves route mode", (await Y.locator(".routebar").count()) === 0 && (await Y.locator(".stopn").count()) === 0);
 const swPick = await Y.evaluate(() => document.documentElement.scrollWidth);
 check("pickup: no horizontal scroll", swPick <= 360, `scrollWidth=${swPick}`);
 await shot(Y, "07-pickup");

@@ -206,3 +206,12 @@ dt{color:var(--mut)}dd{margin:0}
 .cta.sq{flex:0 0 44px;width:44px;padding:0}
 .prow{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line)}
 .prow .row{border-top:0;flex:1;min-width:0}
+/* route mode on the pickup screen (hold an item, then tap in pickup order) */
+.row.hold{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;transition:transform .32s ease-out .13s,filter .32s ease-out .13s}
+.row.hold[data-holding]{transform:scale(.97);filter:brightness(.94)}
+.stopn{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.stopn.on{background:var(--btn);color:var(--btnInk);border-color:var(--btn)}
+.routebar{position:fixed;bottom:0;inset-inline:0;max-width:440px;margin:0 auto;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:7}
+.routebar .meta{margin:0 0 8px}
+.routebar .claim{flex:1;justify-content:center;text-decoration:none}
+@media (prefers-reduced-motion:reduce){.row.hold{transition:filter 0s linear .13s}.row.hold[data-holding]{transform:none}}
