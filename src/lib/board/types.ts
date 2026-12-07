@@ -82,6 +82,7 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   utility: "שירות וניקיון",
   music: "מוזיקה ובידור",
   decor: "עיצוב ואירוח",
+  scooters: "קורקינטים חשמליים",
 };
 export const AREA_LABEL: Record<Area, string> = { tel_aviv: "תל אביב", hod_hasharon: "הוד השרון", hadera: "חדרה", other: "אזור אחר" };
 export const CAR_LABEL: Record<CarFit, string> = { car: "נכנס לרכב", maybe: "אולי נכנס לרכב", van: "צריך טנדר" };

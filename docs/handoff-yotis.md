@@ -55,7 +55,7 @@ refused** (`400 invalid`, field named), and nothing is stored.
 | `price_ils` | integer ≥0 | `0` = free. Unknown → `null` |
 | `city` | text ≤40 | City or neighbourhood only (`תל אביב`, `הוד השרון`). **Never a street** |
 | `area` | `tel_aviv` · `hod_hasharon` · `hadera` · `other` | Drives the pickup-run grouping. Default `other` |
-| `category` | `bedrooms` חדרי שינה · `living` סלון · `kitchen` מטבח · `utility` שירות וניקיון · `music` מוזיקה ובידור · `decor` עיצוב ואירוח | The checklist's 6 categories (there is no balcony) |
+| `category` | `bedrooms` חדרי שינה · `living` סלון · `kitchen` מטבח · `utility` שירות וניקיון · `music` מוזיקה ובידור · `decor` עיצוב ואירוח · `scooters` קורקינטים חשמליים | The checklist's 6 categories (there is no balcony), plus `scooters` for an electric scooter. `scooters` is for finds only: a need with it is refused (400) |
 | `dimensions` | text ≤60 | `210×90×85 ס״מ` |
 | `condition_note` | text ≤200 | What the photos show: `ריפוד שלם, כתם קטן בכרית השמאלית` |
 | `to_check` | text ≤200 | What a roommate should check before pickup |
@@ -113,7 +113,7 @@ Each item is **either** `{"url": "https://cdn.agora.co.il/…"}` **or** `{"data"
 | --- | --- | --- |
 | `מפתח` | `key` | text ≤60, unique |
 | `פריט` (the item name) | `name` | text ≤60 |
-| `קטגוריה` | `category` | חדרי שינה→`bedrooms`, סלון→`living`, מטבח→`kitchen`, שירות וניקיון→`utility`, מוזיקה ובידור→`music`, עיצוב ואירוח→`decor`; unknown → `null` |
+| `קטגוריה` | `category` | חדרי שינה→`bedrooms`, סלון→`living`, מטבח→`kitchen`, שירות וניקיון→`utility`, מוזיקה ובידור→`music`, עיצוב ואירוח→`decor`; unknown → `null`. Never `scooters` (finds only) |
 | `מצב` | `status` | exactly one of `נדרש` `אופציונלי` `בירור` `הושלם` `הצעה` `לא נדרש` |
 | `יעד` | `target` | integer ≥0, default 1 |
 | `בבעלות מאומתת` | `owned` | integer ≥0, default 0 |

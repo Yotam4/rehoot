@@ -69,6 +69,12 @@ describe("dropdowns", () => {
     expect(run(all, { since: "week" })).not.toContain(tenDays.source_id);
     expect(run(all, { since: "month" })).toContain(tenDays.source_id);
   });
+  it("filters the scooter category while retaining existing categories", () => {
+    const scooter = f({ category: "scooters" });
+    const sofa = f({ category: "living" });
+    expect(run([scooter, sofa], { category: "scooters" })).toEqual([scooter.source_id]);
+    expect(run([scooter, sofa], { category: "living" })).toEqual([sofa.source_id]);
+  });
   it("category, area, price, scores", () => {
     const k = f({ category: "kitchen", area: "hadera", price_ils: 0, condition_score: 8, worth_score: 6 });
     const l = f({ category: "living", price_ils: 600, condition_score: 6, worth_score: 9 });
