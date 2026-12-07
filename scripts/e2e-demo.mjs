@@ -214,6 +214,10 @@ await N.locator(".sheet.on .draft").scrollIntoViewIfNeeded();
 await shot(N, "06d-contact-sheet");
 await N.keyboard.press("Escape");
 await N.waitForTimeout(300);
+if (await sofa.getByRole("button", { name: "אני על זה" }).count()) {
+  await sofa.getByRole("button", { name: "אני על זה" }).click();
+  await sofa.locator(".taken").waitFor();
+}
 const swRow = await N.evaluate(() => document.documentElement.scrollWidth);
 check("contact row: no horizontal scroll at 360px", swRow <= 360, `scrollWidth=${swRow}`);
 
@@ -223,6 +227,13 @@ check("pickup groups claimed finds", (await Y.locator(".group").count()) >= 1);
 await Y.locator(".chip", { hasText: "YOTIS" }).click();
 await Y.waitForTimeout(200);
 check("pickup person chips: YOTIS shows only YOTIS's item", (await Y.locator(".group .row").count()) === 1 && (await Y.locator(".group .row", { hasText: "ארון בגדים" }).count()) === 1);
+await Y.locator(".chip", { hasText: "כולם" }).click();
+await Y.waitForTimeout(200);
+const sofaChat = Y.locator(".prow", { hasText: "ספת שלושה" }).locator("a.cta.wa");
+check("pickup: WhatsApp chat link to the seller, no draft", (await sofaChat.getAttribute("href")) === "https://wa.me/972541234567");
+check("pickup: no number → no chat link", (await Y.locator(".prow", { hasText: "מנורת עמידה" }).locator("a.cta.wa").count()) === 0);
+const swPick = await Y.evaluate(() => document.documentElement.scrollWidth);
+check("pickup: no horizontal scroll", swPick <= 360, `scrollWidth=${swPick}`);
 await shot(Y, "07-pickup");
 await Y.goto(`${BASE}/owner`);
 check("owner page renders for the owner", (await Y.locator("h1", { hasText: "ניהול" }).count()) === 1);

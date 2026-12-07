@@ -204,3 +204,5 @@ dt{color:var(--mut)}dd{margin:0}
 .cta.wa{background:light-dark(#137a43,#2fb36a);border-color:transparent;color:light-dark(#ffffff,#0b1f13)}
 .draft{margin:6px 0 0;padding:10px 12px;border-inline-start:3px solid light-dark(#137a43,#2fb36a);background:var(--soft);border-radius:8px;white-space:pre-wrap;font-size:14px}
 .cta.sq{flex:0 0 44px;width:44px;padding:0}
+.prow{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line)}
+.prow .row{border-top:0;flex:1;min-width:0}

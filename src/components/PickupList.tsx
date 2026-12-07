@@ -6,6 +6,8 @@ import { AREA_LABEL, CAR_SHORT, type BoardFind } from "@/lib/board/types";
 import { Avatar } from "@/components/Avatar";
 import { Photo } from "@/components/board/bits";
 import { memberOf, nameOf, useBoard } from "@/components/board/context";
+import { WaIcon } from "@/components/board/ContactButtons";
+import { chatHref } from "@/lib/board/contact";
 
 export function PickupList({ finds }: { finds: BoardFind[] }) {
   const { members, now, open } = useBoard();
@@ -50,16 +52,27 @@ export function PickupList({ finds }: { finds: BoardFind[] }) {
               {g.vanCount ? `${g.vanCount} צריכות טנדר` : "הכל נכנס לרכב או לא ידוע"}
               {dl ? ` · הדדליין הכי קרוב: ${dl}` : ""}
             </p>
-            {g.finds.map((f) => (
-              <button className="row" key={f.source_id} onClick={() => open(f.source_id)}>
-                <span className="th">{f.photos.length ? <Photo find={f} /> : null}</span>
-                <span className="t">
-                  {f.title}
-                  <span>{[f.city, nameOf(members, f.state.claimed_by), f.car_fit && CAR_SHORT[f.car_fit]].filter(Boolean).join(" · ")}</span>
-                </span>
-                <Avatar member={memberOf(members, f.state.claimed_by)} size={24} />
-              </button>
-            ))}
+            {g.finds.map((f) => {
+              const chat = chatHref(f.contact);
+              return (
+                <div className="prow" key={f.source_id}>
+                  <button className="row" onClick={() => open(f.source_id)}>
+                    <span className="th">{f.photos.length ? <Photo find={f} /> : null}</span>
+                    <span className="t">
+                      {f.title}
+                      <span>{[f.city, nameOf(members, f.state.claimed_by), f.car_fit && CAR_SHORT[f.car_fit]].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <Avatar member={memberOf(members, f.state.claimed_by)} size={24} />
+                  </button>
+                  {/* just the chat with the seller, no draft: to coordinate the pickup */}
+                  {chat && (
+                    <a className="cta wa sq" href={chat} target="_blank" rel="noopener noreferrer" aria-label={`וואטסאפ למוכר: ${f.title}`}>
+                      <WaIcon />
+                    </a>
+                  )}
+                </div>
+              );
+            })}
           </section>
         );
       })}

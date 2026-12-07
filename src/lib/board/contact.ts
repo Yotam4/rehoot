@@ -9,4 +9,7 @@ export function whatsappHref(c: Contact): string | null {
   return `https://wa.me/${c.phone ? c.phone.slice(1) : ""}${text}`;
 }
 
+/** Just the chat with the seller, no draft (the pickup screen). Needs a number. */
+export const chatHref = (c: Contact | null): string | null => (c?.phone ? `https://wa.me/${c.phone.slice(1)}` : null);
+
 export const telHref = (c: Contact): string | null => (c.phone ? `tel:${c.phone}` : null);
