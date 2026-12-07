@@ -24,12 +24,14 @@ function reasonLabel(r: string | null) {
   return REASON[r] ?? r;
 }
 
-export function OwnerPanel({ me, members, devices, invites, events, appUrl, nowIso }: { me: Member; members: Member[]; devices: Device[]; invites: PendingInvite[]; events: YotisEvent[]; appUrl: string; nowIso: string }) {
+export function OwnerPanel({ me, members, devices, invites, events, appUrl, nowIso, sharedToken, hasPin }: { me: Member; members: Member[]; devices: Device[]; invites: PendingInvite[]; events: YotisEvent[]; appUrl: string; nowIso: string; sharedToken: string | null; hasPin: boolean }) {
   const router = useRouter();
   const now = new Date(nowIso);
   const [link, setLink] = useState<{ url: string; label: string } | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pin, setPin] = useState("");
+  const sharedUrl = sharedToken ? `${appUrl}/join/${sharedToken}` : null;
 
   async function rpc(fn: string, args: Record<string, unknown>) {
     setBusy(true);
@@ -48,13 +50,28 @@ export function OwnerPanel({ me, members, devices, invites, events, appUrl, nowI
     const arg = { member: { p_member: id }, device: { p_auth_user: id }, invite: { p_invite: id } }[kind];
     const { error } = await rpc(fn, arg);
     setConfirm(null);
-    toast(error ? "לא הצלחנו לבטל, נסו שוב" : "הגישה בוטלה");
+    // the shared link lets anyone with it in by name, so a removed person keeps out only once it changes
+    toast(error ? "לא הצלחנו לבטל, נסו שוב" : kind === "member" ? "הגישה בוטלה. כדי שלא ייכנס שוב עם קישור הלוח, צרו קישור חדש." : "הגישה בוטלה");
     router.refresh();
   }
-  async function copy() {
-    if (!link) return;
+  async function newShared() {
+    const { error } = await rpc("owner_shared_link", { p_new: true });
+    setConfirm(null);
+    toast(error ? "לא הצלחנו ליצור קישור, נסו שוב" : "יש קישור חדש. הקודם כבר לא עובד.");
+    router.refresh();
+  }
+  async function savePin(e: React.FormEvent) {
+    e.preventDefault();
+    if (!/^\d{4,8}$/.test(pin)) return toast("קוד של 4 עד 8 ספרות");
+    const { error } = await rpc("owner_set_pin", { p_pin: pin });
+    toast(error ? "לא הצלחנו לשמור, נסו שוב" : "הקוד נשמר");
+    if (!error) setPin("");
+    router.refresh();
+  }
+  async function copy(url = link?.url) {
+    if (!url) return;
     try {
-      await navigator.clipboard.writeText(link.url);
+      await navigator.clipboard.writeText(url);
       toast("הועתק. שלחו אותו בעצמכם.");
     } catch {
       toast("לא הצלחנו להעתיק. סמנו את הקישור והעתיקו ידנית.");
@@ -88,24 +105,62 @@ export function OwnerPanel({ me, members, devices, invites, events, appUrl, nowI
       </p>
 
       <div className="box">
-        <h3>הזמנה חדשה</h3>
-        <p className="meta">הקישור מוצג פעם אחת, עובד פעם אחת, ופג תוך 48 שעות.</p>
+        <h3>הקישור של הלוח</h3>
+        <p className="meta">אותו קישור לכולם, בלי תאריך תפוגה. מי שנכנס כותב את השם שלו: שם שכבר בלוח ממשיך את אותו אדם בכל מכשיר, שם חדש מצטרף כשותף חדש.</p>
+        {sharedUrl ? (
+          <>
+            <div className="link">{sharedUrl}</div>
+            <div className="acts" style={{ marginTop: 8 }}>
+              <button className="claim" onClick={() => copy(sharedUrl)}>
+                העתקת הקישור
+              </button>
+              {confirm === "shared" ? (
+                <>
+                  <button className="danger" disabled={busy} onClick={newShared}>
+                    כן, קישור חדש
+                  </button>
+                  <button className="ghost" onClick={() => setConfirm(null)}>
+                    לא
+                  </button>
+                </>
+              ) : (
+                <button className="ghost" onClick={() => setConfirm("shared")}>
+                  קישור חדש
+                </button>
+              )}
+            </div>
+            {confirm === "shared" && <p className="meta">הקישור הנוכחי יפסיק לעבוד מיד. מי שכבר מחובר נשאר מחובר.</p>}
+          </>
+        ) : (
+          <p className="meta">לא הצלחנו לטעון את הקישור. רעננו את העמוד.</p>
+        )}
+      </div>
+
+      <div className="box">
+        <h3>קוד מנהל</h3>
+        <p className="meta">{hasPin ? "יש קוד. מי שנכנס עם קישור הלוח בשם שלך צריך אותו." : "עוד אין קוד, ולכן אי אפשר להיכנס בשם שלך עם קישור הלוח."}</p>
+        <form className="acts" style={{ marginTop: 8 }} onSubmit={savePin}>
+          <input aria-label={hasPin ? "קוד חדש" : "קוד"} type="password" inputMode="numeric" autoComplete="new-password" maxLength={8} placeholder="4 עד 8 ספרות" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} style={{ flex: 1, minWidth: 0 }} />
+          <button className="ghost" disabled={busy || pin.length < 4}>
+            {hasPin ? "החלפת קוד" : "שמירת קוד"}
+          </button>
+        </form>
+      </div>
+
+      <div className="box">
+        <h3>קישור חד־פעמי למכשיר</h3>
+        <p className="meta">ליד כל שותף יש &quot;מכשיר חדש&quot;: קישור שעובד פעם אחת, פג תוך 48 שעות, ולא צריך בו שם או קוד.</p>
         {link && (
           <>
             <p className="meta" style={{ margin: "8px 0 0" }}>
               {link.label} · פג בעוד 48 שעות
             </p>
             <div className="link">{link.url}</div>
-            <button className="ghost" onClick={copy}>
+            <button className="ghost" onClick={() => copy()}>
               העתקה
             </button>
           </>
         )}
-        <div className="acts" style={{ marginTop: 8 }}>
-          <button className="claim" disabled={busy} onClick={() => invite()}>
-            יצירת קישור לשותף חדש
-          </button>
-        </div>
         {invites.length > 0 && (
           <div style={{ marginTop: 12 }}>
             {invites.map((i) => (

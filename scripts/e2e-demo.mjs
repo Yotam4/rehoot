@@ -34,6 +34,7 @@ await admin.from("find_outreach").delete().neq("source_id", "");
 await admin.from("find_contacts").delete().neq("source_id", "");
 await admin.from("find_state").delete().neq("source_id", "");
 await admin.from("invites").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+await admin.from("shared_links").delete().neq("token", "");
 await admin.from("devices").delete().neq("member_id", "00000000-0000-0000-0000-000000000000");
 await admin.from("members").delete().neq("id", "00000000-0000-0000-0000-000000000000");
 
@@ -237,11 +238,34 @@ check("pickup: no horizontal scroll", swPick <= 360, `scrollWidth=${swPick}`);
 await shot(Y, "07-pickup");
 await Y.goto(`${BASE}/owner`);
 check("owner page renders for the owner", (await Y.locator("h1", { hasText: "ניהול" }).count()) === 1);
-await Y.getByRole("button", { name: "יצירת קישור לשותף חדש" }).click();
-await Y.locator(".link").waitFor();
 check("owner page marks YOTIS as an agent with no new-device button", (await Y.locator(".pr", { hasText: "YOTIS" }).getByText("סוכן, בלי כניסה ללוח", { exact: false }).count()) === 1 && (await Y.locator(".pr", { hasText: "YOTIS" }).getByRole("button", { name: "מכשיר חדש" }).count()) === 0);
-check("owner invite link shown once", /\/join\/[0-9a-f]{48}$/.test((await Y.locator(".link").textContent()) ?? ""));
+const shared = ((await Y.locator(".link").first().textContent()) ?? "").trim();
+check("owner page shows the board's permanent link", /\/join\/[0-9a-f]{48}$/.test(shared), shared);
+await Y.getByLabel("קוד", { exact: true }).fill("4444");
+await Y.getByRole("button", { name: "שמירת קוד" }).click();
+await Y.getByText("יש קוד.", { exact: false }).waitFor();
 await shot(Y, "08-owner");
+// the same link, a new phone, an existing name → the same person (no new member)
+const before = (await admin.from("members").select("id").is("revoked_at", null)).data.length;
+const N2 = await (await browser.newContext(ctxOpts)).newPage();
+await join(N2, shared.split("/join/")[1], "נועה");
+check("the shared link: same name on a new phone is the same person", (await admin.from("members").select("id").is("revoked_at", null)).data.length === before);
+// the owner's name asks for the PIN
+const Y2 = await (await browser.newContext(ctxOpts)).newPage();
+await Y2.goto(shared);
+await Y2.getByLabel("איך קוראים לך?").fill("יותם");
+await Y2.getByRole("button", { name: "כניסה ללוח" }).click();
+await Y2.getByLabel("קוד המנהל").waitFor();
+await shot(Y2, "09-join-pin");
+await Y2.getByLabel("קוד המנהל").fill("1111");
+await Y2.getByRole("button", { name: "כניסה ללוח" }).click();
+await Y2.getByText("הקוד לא נכון.").waitFor();
+check("wrong PIN is refused and stays on the join page", Y2.url().includes("/join/"));
+await Y2.getByLabel("קוד המנהל").fill("4444");
+await Y2.getByRole("button", { name: "כניסה ללוח" }).click();
+await Y2.waitForURL(`${BASE}/`);
+await Y2.goto(`${BASE}/owner`);
+check("right PIN: the new phone is the owner", (await Y2.locator("h1", { hasText: "ניהול" }).count()) === 1);
 await N.goto(`${BASE}/owner`);
 check("a roommate can't open the owner page", (await N.locator("text=רק מנהל הלוח").count()) === 1);
 
