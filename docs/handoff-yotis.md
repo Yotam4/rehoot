@@ -24,6 +24,8 @@ A wrong or missing key → `401 {"error":"unauthorized"}` and nothing changes.
 | `PUT /api/yotis/finds/{sourceId}` with `"on_board": false` | The listing is gone, sold, or no longer worth showing | the same Find, `on_board:false` |
 | `DELETE /api/yotis/finds/{sourceId}?at=<your yotis_updated_at>` | Same as above, without a body. URL-encode `at` (`+` → `%2B`); an unparseable `at` → 400 | none |
 | `GET /api/yotis/finds/{sourceId}` | Check what the board stored | none |
+| `PUT /api/yotis/finds/{sourceId}/contact` | Add or replace the seller's number and/or your WhatsApp draft (section 6c). Same as sending `contact` inside the find PUT | `{ "phone"?, "whatsapp_message"? }` |
+| `DELETE /api/yotis/finds/{sourceId}/contact` | Remove them | none |
 | `POST /api/yotis/finds/{sourceId}/outreach` | You messaged this find's seller for the owner (section 6b) | `{ "channel", "sent_at", "idempotency_key" }` |
 | `PUT /api/yotis/needs` | After any change to the Notion checklist `מלאי וציוד לדירה`, or hourly | `{ "needs": [...] }` (section 5) |
 
@@ -119,6 +121,8 @@ Each item is **either** `{"url": "https://cdn.agora.co.il/…"}` **or** `{"data"
 
 ## 6. What never to send (refused with `400 private_data`)
 
+(The seller's phone has exactly one home: `contact.phone`, section 6c. Anywhere else it is refused.)
+
 Seller phone numbers, WhatsApp/Telegram/Messenger links, emails, street addresses ("רחוב הרצל 12"),
 message history, your drafts to sellers, or the raw "Location"/"Details" text of a listing.
 Summarise in your own words instead (`איסוף בצפון תל אביב, קומה 2`). The board checks every text
@@ -148,6 +152,33 @@ POST /api/yotis/finds/agora-7731045/outreach
 - YOTIS is a member row with no sign-in: no invite link can be made for it. `403 yotis_revoked`
   means the owner turned it off on `/owner`. `404`: unknown or hidden find. `409 key_reused`: that
   key was used for a different find.
+
+## 6c. The seller's contact: WhatsApp and call buttons
+
+Give the roommates one-tap contact: the board shows a green **וואטסאפ למוכר** button that opens
+WhatsApp to the seller with your draft already typed (they edit and press send themselves), and a
+call button. The board itself sends nothing.
+
+Send it with the find (one call):
+
+```json
+{ "title": "...", ..., "contact": { "phone": "054-123-4567", "whatsapp_message": "היי, ראיתי את הספה באגורה. היא עדיין זמינה? נוכל לאסוף השבוע." } }
+```
+
+or on its own: `PUT /api/yotis/finds/{sourceId}/contact` with the same object.
+
+- **Both parts are optional.** No number found → send only `whatsapp_message` (WhatsApp opens with
+  the text and the roommate picks the chat; no call button). No draft → only `phone`. Neither →
+  send `"contact": null` (or both empty) and the buttons disappear. Leaving `contact` out of a find
+  PUT keeps what is there.
+- `phone`: an Israeli number in any usual form (`054-1234567`, `+972 54 123 4567`, `03-6123456`).
+  Foreign or broken numbers → `400 invalid, field contact.phone`. The number is never shown as text
+  and never comes back in any response.
+- `whatsapp_message` (≤600 chars, Hebrew, written as the owner, short and polite): the privacy
+  guard still runs on it, so no phone, link, address or email inside the draft.
+- It lasts 14 days at most (send it again to renew) and is deleted as soon as the item leaves the
+  board. A find that is archived answers `409 not_active`; unknown or hidden `404`.
+- A bad `contact` refuses the whole find PUT (nothing is stored); a stale PUT changes nothing.
 
 ## 7. Confirming it worked
 

@@ -51,6 +51,7 @@ const Find = {
         ],
       },
     },
+    contact: { $ref: "#/components/schemas/Contact" },
   },
 };
 
@@ -79,6 +80,16 @@ const Needs = {
   },
 };
 
+const Contact = {
+  type: ["object", "null"],
+  additionalProperties: false,
+  description: "The seller's number and/or a ready WhatsApp draft, for the board's WhatsApp + call buttons. Both optional; null or both empty clears it. 14 days max, deleted when the find leaves the board.",
+  properties: {
+    phone: { type: ["string", "null"], maxLength: 30, description: "Israeli number in any usual form, e.g. 054-1234567 or +972541234567. The only field where a phone is accepted." },
+    whatsapp_message: { type: ["string", "null"], minLength: 1, maxLength: 600, description: "Ready Hebrew message the roommate sends from their own WhatsApp. No phone, link, address or email inside." },
+  },
+};
+
 const Outreach = {
   type: "object",
   additionalProperties: false,
@@ -101,13 +112,29 @@ export function GET(req: Request) {
     openapi: "3.1.0",
     info: { title: "מציאות לדירה — YOTIS API", version: "1.0.0", description: "Post, update and hide apartment finds. Never send seller contact details, exact addresses, chat links or message history." },
     servers: [{ url: origin }],
-    components: { securitySchemes: { bearer: { type: "http", scheme: "bearer" } }, schemas: { Find, Needs, Outreach } },
+    components: { securitySchemes: { bearer: { type: "http", scheme: "bearer" } }, schemas: { Find, Needs, Outreach, Contact } },
     security: [{ bearer: [] }],
     paths: {
       "/api/yotis/finds/{sourceId}": {
         put: { operationId: "upsertFind", parameters: [sourceId], requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/Find" } } } }, responses: { "200": r("stored or ignored as stale", Result), "400": r("invalid or private_data"), "401": r("bad key"), "413": r("too large") } },
         get: { operationId: "getFind", parameters: [sourceId], responses: { "200": r("the stored find", { type: "object" }), "404": r("not found") } },
         delete: { operationId: "hideFind", parameters: [sourceId, { name: "at", in: "query", required: false, schema: dt }], responses: { "200": r("hidden", Result), "404": r("not found") } },
+      },
+      "/api/yotis/finds/{sourceId}/contact": {
+        put: {
+          operationId: "setContact",
+          description: "Add or replace the seller's number and/or your WhatsApp draft for this find (also possible as `contact` inside upsertFind).",
+          parameters: [sourceId],
+          requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/Contact" } } } },
+          responses: {
+            "200": r("saved or cleared", { type: "object", properties: { outcome: { type: "string", enum: ["ok", "cleared"] }, source_id: { type: "string" }, has_phone: { type: "boolean" }, has_message: { type: "boolean" } } }),
+            "400": r("invalid (field phone) or private_data in the draft"),
+            "401": r("bad key"),
+            "404": r("unknown or hidden find"),
+            "409": r("not_active: the find is archived"),
+          },
+        },
+        delete: { operationId: "clearContact", parameters: [sourceId], responses: { "200": r("cleared", { type: "object" }) } },
       },
       "/api/yotis/finds/{sourceId}/outreach": {
         post: {

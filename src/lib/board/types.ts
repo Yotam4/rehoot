@@ -49,7 +49,11 @@ export type BoardFind = {
   photos: { url: string; origin: "yotis" | "member_upload" }[];
   /** Messages to the seller (YOTIS, on the owner's behalf), newest first. Channel + time only. */
   outreach: Outreach[];
+  /** The seller's number and/or YOTIS's WhatsApp draft (either may be missing), or null. */
+  contact: Contact | null;
 };
+
+export type Contact = { phone: string | null; wa_message: string | null; expires_at: string };
 
 export type OutreachChannel = (typeof OUTREACH_CHANNEL)[number];
 export type Outreach = { member_id: string; channel: OutreachChannel; sent_at: string };

@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient } from "@/lib/supabase/admin";
 import { signPhotoUrls } from "./signedUrls";
-import { EMPTY_STATE, MEMBER_COLS, type BoardFind, type Member, type Need, type Outreach } from "./types";
+import { EMPTY_STATE, MEMBER_COLS, type BoardFind, type Member, type Contact, type Need, type Outreach } from "./types";
 
 export const BOARD_CAP = 200;
 const COLS =
@@ -10,12 +10,13 @@ const COLS =
   "condition_score,condition_reason,worth_score,worth_reason,est_new_price_ils,brand_model,age_years,standout,need_key,listing_url,source_site," +
   "listed_at,last_seen_live_at,pickup_deadline,created_at," +
   "find_state(claimed_by,claimed_at,destination,destination_member,status,availability_confirmed_at,confirmed_by)," +
-  "find_photos(storage_path,position,origin),find_outreach(member_id,channel,sent_at)";
+  "find_photos(storage_path,position,origin),find_outreach(member_id,channel,sent_at),find_contacts(phone,wa_message,expires_at)";
 
 type Row = Omit<BoardFind, "state" | "photos"> & {
   find_state: BoardFind["state"] | BoardFind["state"][] | null;
   find_photos: { storage_path: string; position: number; origin: "yotis" | "member_upload" }[];
   find_outreach: Outreach[] | null;
+  find_contacts: Contact | Contact[] | null;
 };
 
 /** One embedded read (no N+1), one batch of signed URLs, members + needs in parallel. */
@@ -34,7 +35,7 @@ export async function loadBoard(sb: SupabaseClient): Promise<{ finds: BoardFind[
   // `paths` came from the member's own RLS read (on-board finds only); the server signs them.
   const urls = paths.length ? await signPhotoUrls(adminClient(), paths) : new Map<string, string>();
 
-  const finds = list.map(({ find_state, find_photos, find_outreach, ...f }) => {
+  const finds = list.map(({ find_state, find_photos, find_outreach, find_contacts, ...f }) => {
     const st = Array.isArray(find_state) ? find_state[0] : find_state;
     return {
       ...f,
@@ -43,6 +44,7 @@ export async function loadBoard(sb: SupabaseClient): Promise<{ finds: BoardFind[
         .sort((a, b) => a.position - b.position)
         .flatMap((p) => (urls.has(p.storage_path) ? [{ url: urls.get(p.storage_path)!, origin: p.origin }] : [])),
       outreach: [...(find_outreach ?? [])].sort((a, b) => b.sent_at.localeCompare(a.sent_at)),
+      contact: (Array.isArray(find_contacts) ? find_contacts[0] : find_contacts) ?? null,
     } as BoardFind;
   });
   return { finds, members: (membersRes.data ?? []) as Member[], needs: (needsRes.data ?? []) as Need[], capped };

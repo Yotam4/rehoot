@@ -2,13 +2,14 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { browserClient } from "@/lib/supabase/browser";
-import { ago, deadlineLabel, freshness, ils, outreachLabel, priceLabel } from "@/lib/board/format";
+import { ago, deadlineLabel, freshness, ils, outreachLabel, priceLabel, when } from "@/lib/board/format";
 import { rpcMessage } from "@/lib/board/rpcErrors";
 import { useAwaitServer } from "@/lib/useAwaitServer";
 import { CAR_LABEL, CATEGORY_LABEL, type BoardFind } from "@/lib/board/types";
 import { ClaimControl } from "./ClaimControl";
 import { ListingLink, needFor, Photo } from "./bits";
 import { memberOf, nameOf, useBoard } from "./context";
+import { ContactButtons } from "./ContactButtons";
 import { UploadButton } from "./UploadButton";
 
 export function FindSheet({ find, onClose }: { find: BoardFind | null; onClose: () => void }) {
@@ -145,6 +146,21 @@ function SheetBody({ find, onClose }: { find: BoardFind; onClose: () => void }) 
         <p className="meta">
           {[find.city, `מקור: ${find.source_site}`, find.listed_at && `עלתה ${ago(find.listed_at, now)}`].filter(Boolean).join(" · ")}
         </p>
+
+        {find.contact && active && (
+          <div className="sec">
+            <h4>יצירת קשר עם המוכר</h4>
+            {find.contact.wa_message && (
+              <>
+                <p className="note" style={{ margin: "0 0 6px" }}>ההודעה שיותיס הכין. היא נפתחת בוואטסאפ ואפשר לערוך אותה לפני ששולחים:</p>
+                <blockquote className="draft" style={{ marginBottom: 10 }}>{find.contact.wa_message}</blockquote>
+              </>
+            )}
+            <ContactButtons find={find} />
+            {!find.contact.phone && <p className="note">יותיס לא מצא מספר. הוואטסאפ ייפתח עם ההודעה ותבחרו למי לשלוח.</p>}
+            <p className="note">הלוח לא שולח כלום. הפרטים יימחקו כשהפריט יוצא מהלוח, ולכל המאוחר {when(find.contact.expires_at, now)}.</p>
+          </div>
+        )}
 
         <div className="sec">
           <h4>זמינות</h4>

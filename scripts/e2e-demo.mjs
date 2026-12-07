@@ -27,7 +27,11 @@ const yotis = (id, body, method = "PUT") =>
   fetch(`${BASE}/api/yotis/finds/${id}`, { method, headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
 
 // clean slate for people (finds stay from the seed)
+// its own finds too: they carry timestamps a few minutes ahead, so a quick rerun would read as stale
+await admin.from("finds").delete().like("source_id", "e2e-%");
+await admin.from("finds").delete().like("source_id", "dbg-%");
 await admin.from("find_outreach").delete().neq("source_id", "");
+await admin.from("find_contacts").delete().neq("source_id", "");
 await admin.from("find_state").delete().neq("source_id", "");
 await admin.from("invites").delete().neq("id", "00000000-0000-0000-0000-000000000000");
 await admin.from("devices").delete().neq("member_id", "00000000-0000-0000-0000-000000000000");
@@ -186,6 +190,32 @@ await shot(N, "06b-filter-yotis");
 await N.getByRole("button", { name: "ניקוי" }).click();
 await N.waitForTimeout(300);
 check("clear resets the person filter", (await N.locator(".cardx").count()) > 1);
+
+// 9c. seller contact: WhatsApp with YOTIS's draft + call; either part may be missing
+const contact = (id, body) => fetch(`${BASE}/api/yotis/finds/${id}/contact`, { method: "PUT", headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
+const draft = "היי, ראיתי את הספה באגורה. היא עדיין זמינה? אפשר לאסוף השבוע.";
+check("contact saved", (await contact("sample-sofa", { phone: "054-123-4567", whatsapp_message: draft })).outcome === "ok");
+check("draft-only contact saved", (await contact("sample-lamp", { whatsapp_message: "היי, המנורה עוד אצלך?" })).has_phone === false);
+await N.waitForTimeout(1500);
+const sofa = N.locator(".cardx", { hasText: "ספת שלושה" });
+const waHref = await sofa.locator(".cta.wa").getAttribute("href");
+check("card: WhatsApp opens the seller's chat with the draft", waHref === `https://wa.me/972541234567?text=${encodeURIComponent(draft)}`, waHref ?? "none");
+check("card: square call button dials the number", (await sofa.getByRole("link", { name: "חיוג למוכר" }).getAttribute("href")) === "tel:+972541234567");
+check("the number is never shown as text", !(await N.locator("body").innerText()).match(/054.?123.?4567|972541234567/));
+const lamp = N.locator(".cardx", { hasText: "מנורת עמידה" });
+check("no number: WhatsApp opens with the draft only, no call button", (await lamp.locator(".cta.wa", { hasText: "פתיחת ההודעה בוואטסאפ" }).count()) === 1 && (await lamp.getByRole("link", { name: "חיוג למוכר" }).count()) === 0);
+await sofa.screenshot({ path: `${OUT}/06c-contact-card.png` });
+await lamp.screenshot({ path: `${OUT}/06c-contact-card-no-number.png` });
+await sofa.locator(".body").click();
+await N.locator(".sheet.on h3").waitFor();
+await N.waitForTimeout(500);
+check("sheet: draft shown above the buttons", (await N.locator(".sheet.on .draft", { hasText: "היא עדיין זמינה" }).count()) === 1 && (await N.locator(".sheet.on .cta", { hasText: "חיוג" }).count()) === 1);
+await N.locator(".sheet.on .draft").scrollIntoViewIfNeeded();
+await shot(N, "06d-contact-sheet");
+await N.keyboard.press("Escape");
+await N.waitForTimeout(300);
+const swRow = await N.evaluate(() => document.documentElement.scrollWidth);
+check("contact row: no horizontal scroll at 360px", swRow <= 360, `scrollWidth=${swRow}`);
 
 // 10. pickup + owner
 await Y.goto(`${BASE}/pickup`);

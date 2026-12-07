@@ -20,6 +20,19 @@ export const PhotoInput = z.union([
   z.object({ url: https() }).strict(),
 ]);
 
+/**
+ * The seller's number + a ready WhatsApp draft (owner decision 2026-12-07). `phone` is the ONE
+ * field where a phone is accepted; it is normalized (`phone.ts`) and stored apart from the find.
+ * The draft still goes through the PII guard: no other number, link, address or email in it.
+ */
+export const ContactInput = z
+  .object({
+    phone: opt(z.string().max(30)),
+    whatsapp_message: opt(t(600)),
+  })
+  .strict();
+export type ContactInput = z.infer<typeof ContactInput>;
+
 export const FindInput = z
   .object({
     title: t(140),
@@ -52,6 +65,8 @@ export const FindInput = z
     on_board: z.boolean().default(true),
     yotis_updated_at: At,
     photos: z.array(PhotoInput).max(MAX_PHOTOS).optional(),
+    /** Optional: the seller's contact for the board's WhatsApp/call buttons. null clears it. */
+    contact: ContactInput.nullable().optional(),
   })
   .strict()
   .refine((v) => v.condition_score == null || v.condition_reason, { path: ["condition_reason"], message: "required with condition_score" })

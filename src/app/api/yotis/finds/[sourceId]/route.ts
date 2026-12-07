@@ -1,5 +1,6 @@
 import { logEvent } from "@/lib/yotis/events";
 import { json, readJson } from "@/lib/yotis/http";
+import { checkContact, saveContact } from "@/lib/yotis/contact";
 import { importPhotos } from "@/lib/yotis/photos";
 import { findPii } from "@/lib/yotis/piiGuard";
 import { At, FindInput, describeIssue } from "@/lib/yotis/schema";
@@ -20,11 +21,17 @@ export async function PUT(req: Request, ctx: Ctx) {
     await logEvent("PUT /finds", g.id, "rejected", d.reason);
     return json({ error: "invalid", field: d.field, message: d.message }, 400);
   }
-  const { photos, ...find } = parsed.data;
+  // `contact` is the one place a phone may appear; it has its own check and is stored apart
+  const { photos, contact, ...find } = parsed.data;
   const pii = findPii(find);
   if (pii) {
     await logEvent("PUT /finds", g.id, "rejected", `private_data:${pii.field}:${pii.kind}`);
     return json({ error: "private_data", field: pii.field, kind: pii.kind }, 400);
+  }
+  const cc = contact ? checkContact(contact) : null;
+  if (cc && !cc.ok) {
+    await logEvent("PUT /finds", g.id, "rejected", cc.error === "private_data" ? `private_data:${cc.field}:${cc.kind}` : `invalid:${cc.field}`);
+    return json({ error: cc.error, field: cc.field, ...(cc.kind ? { kind: cc.kind } : {}), ...(cc.message ? { message: cc.message } : {}) }, 400);
   }
   const sb = adminClient();
   const { data: outcome, error } = await sb.rpc("yotis_upsert_find", { p: { ...find, source_id: g.id } });
@@ -35,8 +42,15 @@ export async function PUT(req: Request, ctx: Ctx) {
   let photos_saved = 0;
   let warnings: string[] = [];
   if (outcome === "ok" && photos) ({ saved: photos_saved, warnings } = await importPhotos(sb, g.id, photos, find.yotis_updated_at));
+  // a stale PUT changes nothing, contact included; `contact` absent = leave it, null = clear it
+  let contact_saved: string | undefined;
+  if (outcome === "ok" && contact !== undefined) {
+    const r = await saveContact(sb, g.id, cc && cc.ok ? { phone: cc.phone, message: cc.message } : null);
+    contact_saved = r.outcome === "error" ? `error:${r.code}` : r.outcome;
+    if (r.outcome !== "ok" && r.outcome !== "cleared") warnings = [...warnings, `contact_${contact_saved}`];
+  }
   await logEvent("PUT /finds", g.id, outcome as "ok" | "ignored_stale", warnings.length ? `photos:${warnings.join(",")}` : undefined);
-  return json({ outcome, source_id: g.id, photos_saved, warnings });
+  return json({ outcome, source_id: g.id, photos_saved, warnings, ...(contact_saved ? { contact: contact_saved } : {}) });
 }
 
 export async function GET(req: Request, ctx: Ctx) {

@@ -2,6 +2,7 @@
 import { freshness, outreachLabel } from "@/lib/board/format";
 import { CAR_LABEL, type BoardFind } from "@/lib/board/types";
 import { ClaimControl } from "./ClaimControl";
+import { ContactButtons } from "./ContactButtons";
 import { Badges, ListingLink, needFor, Photo, Price } from "./bits";
 import { nameOf, useBoard } from "./context";
 import { UploadButton } from "./UploadButton";
@@ -58,6 +59,7 @@ export function FindCard({ find }: { find: BoardFind }) {
         </div>
         {find.outreach[0] && <div className="fresh contacted">{outreachLabel(find.outreach[0], members, now)}</div>}
       </div>
+      <ContactButtons find={find} compact />
       {active && (
         <div className="foot">
           <ClaimControl find={find} />

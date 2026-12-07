@@ -36,9 +36,13 @@ npm run test:int      # integration tests against the local stack
 - Hebrew RTL always: `dir="rtl"`, logical CSS (`inset-inline`, `margin-inline`), no `left/right`.
 - Privileged keys (`SUPABASE_SERVICE_ROLE_KEY`, `YOTIS_API_KEY`, `CRON_SECRET`) are imported
   only from `server-only` modules, never logged, never returned. `.env*` stays git-ignored.
-- Never store or show seller phone numbers, exact addresses, chat links, message history or
-  raw Location/Details text. The PII guard rejects them; don't weaken it to pass data.
-- No button ever messages a seller or posts anywhere. "Listing found" ≠ "available".
+- Never store or show exact addresses, chat links, message history or raw Location/Details
+  text. The PII guard rejects them (and phones) in every field; don't weaken it to pass data.
+  The ONE exception (owner, 2026-12-07): a seller's phone in `contact.phone` → `find_contacts`,
+  normalized, readable by members, deleted on leaving the board or after 14 days, never shown
+  as digits, never in `finds`, the API reads or the logs.
+- The board sends nothing: the WhatsApp/call buttons only open the member's own app with
+  YOTIS's draft typed in. "Listing found" ≠ "available".
 - No stock or AI photos: a find without a photo shows the honest "אין תמונה" state.
 - Photos: only from `PHOTO_FETCH_ALLOWLIST` hosts, re-encoded to WebP by sharp, private bucket,
   served by signed URLs.

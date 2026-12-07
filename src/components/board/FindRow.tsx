@@ -38,6 +38,7 @@ export function FindRow({ find }: { find: BoardFind }) {
           {scores}
           {find.state.availability_confirmed_at && <span className="need"> · אושר זמין</span>}
           {find.outreach.length > 0 && " · פנו למוכר"}
+          {find.contact?.phone && " · יש מספר"}
         </div>
       </div>
       {find.state.status === "active" && <ClaimControl find={find} />}

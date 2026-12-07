@@ -10,7 +10,7 @@ const f = (o: Partial<BoardFind> & { claimed?: string | null; dest?: "shared" | 
     source_id: `f${n++}`, title: "פריט", price_ils: 100, city: "תל אביב", area: "tel_aviv", category: "living", dimensions: null, condition_note: null, to_check: null, pickup_note: null,
     car_fit: null, floor: null, elevator: null, needs_disassembly: null, condition_score: 5, condition_reason: "x", worth_score: 5, worth_reason: "x", est_new_price_ils: null, brand_model: null,
     age_years: null, standout: false, need_key: null, listing_url: "https://a", source_site: "agora", listed_at: null, last_seen_live_at: null, pickup_deadline: null,
-    created_at: "2026-12-06T08:00:00+02:00", photos: [], outreach: [], state: { ...EMPTY_STATE, claimed_by: claimed, destination: dest, destination_member: destM, status }, ...(rest as Partial<BoardFind>),
+    created_at: "2026-12-06T08:00:00+02:00", photos: [], outreach: [], contact: null, state: { ...EMPTY_STATE, claimed_by: claimed, destination: dest, destination_member: destM, status }, ...(rest as Partial<BoardFind>),
   };
 };
 const me = "me";
