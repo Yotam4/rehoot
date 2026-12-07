@@ -24,11 +24,14 @@ export const PhotoInput = z.union([
  * The seller's number + a ready WhatsApp draft (owner decision 2026-12-07). `phone` is the ONE
  * field where a phone is accepted; it is normalized (`phone.ts`) and stored apart from the find.
  * The draft still goes through the PII guard: no other number, link, address or email in it.
+ * `address` (owner decision 2026-12-07) is the ONE field where a street address is accepted, for
+ * the navigate button: still no phone, link or email in it.
  */
 export const ContactInput = z
   .object({
     phone: opt(z.string().max(30)),
     whatsapp_message: opt(t(600)),
+    address: opt(t(160)),
   })
   .strict();
 export type ContactInput = z.infer<typeof ContactInput>;

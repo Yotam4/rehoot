@@ -19,6 +19,7 @@ const putFind = async (id: string, b: unknown) => {
   return { status: res.status, body: await res.json() };
 };
 const stored = async (id: string) => (await admin().from("find_contacts").select("phone, wa_message").eq("source_id", id).maybeSingle()).data;
+const storedAddr = async (id: string) => (await admin().from("find_contacts").select("address").eq("source_id", id).maybeSingle()).data?.address ?? null;
 const at = (min: number) => new Date(Date.UTC(2026, 11, 7, 10, min)).toISOString();
 const find = (o: Record<string, unknown> = {}) => ({ title: "ספה (דוגמה)", category: "living", listing_url: "https://www.agora.co.il/toGet.asp?id=9", source_site: "agora", yotis_updated_at: at(0), ...o });
 const DRAFT = "היי, ראיתי את הספה באגורה. היא עדיין זמינה? אפשר לאסוף השבוע.";
@@ -36,7 +37,7 @@ describe("PUT /finds/{id}/contact", () => {
     const m = await memberClient("דנה");
     const id = await insertFind();
     const r = await putContact(id, { phone: "054-123-4567", whatsapp_message: DRAFT });
-    expect(r).toEqual({ status: 200, body: { outcome: "ok", source_id: id, has_phone: true, has_message: true } });
+    expect(r).toEqual({ status: 200, body: { outcome: "ok", source_id: id, has_phone: true, has_message: true, has_address: false } });
     expect(JSON.stringify(r.body)).not.toMatch(/541234567/);
     expect(await stored(id)).toEqual({ phone: "+972541234567", wa_message: DRAFT });
     const f = (await loadBoard(m.client)).finds.find((x) => x.source_id === id)!;
@@ -94,6 +95,47 @@ describe("PUT /finds/{id}/contact", () => {
     await putContact(id, { phone: "+1 212 555 0100" });
     const ev = JSON.stringify((await admin().from("yotis_events").select("*")).data);
     expect(ev).not.toMatch(/1234567|2125550100|972541234567/);
+  });
+});
+
+describe("pickup address", () => {
+  it("stored alone or with the rest; members see it; replacing without it removes it", async () => {
+    const m = await memberClient("דנה");
+    const id = await insertFind();
+    const r = await putContact(id, { address: "רחוב הרצל 12, רחובות" });
+    expect(r.body).toMatchObject({ outcome: "ok", has_address: true, has_phone: false });
+    expect(JSON.stringify(r.body)).not.toContain("הרצל");
+    expect(await storedAddr(id)).toBe("רחוב הרצל 12, רחובות");
+    expect((await loadBoard(m.client)).finds.find((x) => x.source_id === id)!.contact).toMatchObject({ address: "רחוב הרצל 12, רחובות", phone: null });
+    await putContact(id, { phone: "054-1234567" });
+    expect(await storedAddr(id)).toBeNull();
+    expect((await putContact(id, { address: null })).body).toMatchObject({ outcome: "cleared" });
+  });
+
+  it("still no phone, chat link, email or URL in it; too short is refused", async () => {
+    const id = await insertFind();
+    for (const [address, kind] of [["הרצל 12, טל 052-7654321", "phone"], ["wa.me/972527654321", "chat_link"], ["dana@example.com", "email"]] as const) {
+      expect((await putContact(id, { address })).body).toEqual({ error: "private_data", field: "address", kind });
+    }
+    expect((await putContact(id, { address: "https://maps.google.com/?q=x" })).body).toMatchObject({ error: "invalid", field: "address" });
+    expect((await putContact(id, { address: "תא" })).body).toMatchObject({ error: "invalid", field: "address" });
+    expect(await storedAddr(id)).toBeNull();
+  });
+
+  it("only in contact: an address anywhere else in the find is still refused; never logged; GET never carries it", async () => {
+    expect((await putFind("a1", find({ pickup_note: "איסוף ברחוב הרצל 12" }))).body).toMatchObject({ error: "private_data", field: "pickup_note", kind: "street" });
+    expect((await putFind("a2", find({ contact: { address: "רחוב הרצל 12, רחובות" } }))).body).toMatchObject({ outcome: "ok", contact: "ok" });
+    expect(await storedAddr("a2")).toBe("רחוב הרצל 12, רחובות");
+    expect(JSON.stringify(await (await findRoute.GET(req("GET"), ctx("a2"))).json())).not.toContain("הרצל");
+    expect(JSON.stringify((await admin().from("yotis_events").select("*")).data)).not.toContain("הרצל");
+  });
+
+  it("leaves with the find", async () => {
+    const m = await memberClient("דנה");
+    await putFind("a3", find({ contact: { address: "רחוב הרצל 12, רחובות" } }));
+    await m.client.rpc("claim_find", { p_source_id: "a3" });
+    await m.client.rpc("set_find_status", { p_source_id: "a3", p_status: "collected" });
+    expect(await storedAddr("a3")).toBeNull();
   });
 });
 
@@ -156,7 +198,7 @@ describe("retention", () => {
     const m = await memberClient("דנה");
     const id = await insertFind();
     expect((await m.client.from("find_contacts").insert({ source_id: id, phone: "+972541234567" })).error).not.toBeNull();
-    expect((await m.client.rpc("yotis_set_contact", { p_source_id: id, p_phone: "+972541234567", p_message: null })).error?.code).toBe("42501");
+    expect((await m.client.rpc("yotis_set_contact", { p_source_id: id, p_phone: "+972541234567", p_message: null, p_address: null })).error?.code).toBe("42501");
     expect((await m.client.rpc("purge_expired_contacts")).error?.code).toBe("42501");
   });
 });

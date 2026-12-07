@@ -87,6 +87,7 @@ const Contact = {
   properties: {
     phone: { type: ["string", "null"], maxLength: 30, description: "Israeli number in any usual form, e.g. 054-1234567 or +972541234567. The only field where a phone is accepted." },
     whatsapp_message: { type: ["string", "null"], minLength: 1, maxLength: 600, description: "Ready Hebrew message the roommate sends from their own WhatsApp. No phone, link, address or email inside." },
+    address: { type: ["string", "null"], minLength: 3, maxLength: 160, description: "Pickup address as plain text (street, number, city) for the roommates' navigate button (Waze). The only field where a street address is accepted. No phone, link or email inside. Send it only when the seller or listing gave it." },
   },
 };
 
@@ -110,7 +111,7 @@ export function GET(req: Request) {
   const origin = new URL(req.url).origin;
   return Response.json({
     openapi: "3.1.0",
-    info: { title: "מציאות לדירה — YOTIS API", version: "1.0.0", description: "Post, update and hide apartment finds. Never send seller contact details, exact addresses, chat links or message history." },
+    info: { title: "מציאות לדירה — YOTIS API", version: "1.0.0", description: "Post, update and hide apartment finds. Never send seller contact details, exact addresses, chat links or message history, except the seller phone and pickup address inside `contact`." },
     servers: [{ url: origin }],
     components: { securitySchemes: { bearer: { type: "http", scheme: "bearer" } }, schemas: { Find, Needs, Outreach, Contact } },
     security: [{ bearer: [] }],
@@ -123,7 +124,7 @@ export function GET(req: Request) {
       "/api/yotis/finds/{sourceId}/contact": {
         put: {
           operationId: "setContact",
-          description: "Add or replace the seller's number and/or your WhatsApp draft for this find (also possible as `contact` inside upsertFind).",
+          description: "Add or replace the seller's number, your WhatsApp draft and/or the pickup address for this find (all three replace what was there) (also possible as `contact` inside upsertFind).",
           parameters: [sourceId],
           requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/Contact" } } } },
           responses: {

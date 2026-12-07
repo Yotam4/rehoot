@@ -45,7 +45,7 @@ export async function PUT(req: Request, ctx: Ctx) {
   // a stale PUT changes nothing, contact included; `contact` absent = leave it, null = clear it
   let contact_saved: string | undefined;
   if (outcome === "ok" && contact !== undefined) {
-    const r = await saveContact(sb, g.id, cc && cc.ok ? { phone: cc.phone, message: cc.message } : null);
+    const r = await saveContact(sb, g.id, cc && cc.ok ? { phone: cc.phone, message: cc.message, address: cc.address } : null);
     contact_saved = r.outcome === "error" ? `error:${r.code}` : r.outcome;
     if (r.outcome !== "ok" && r.outcome !== "cleared") warnings = [...warnings, `contact_${contact_saved}`];
   }

@@ -13,3 +13,6 @@ export function whatsappHref(c: Contact): string | null {
 export const chatHref = (c: Contact | null): string | null => (c?.phone ? `https://wa.me/${c.phone.slice(1)}` : null);
 
 export const telHref = (c: Contact): string | null => (c.phone ? `tel:${c.phone}` : null);
+
+/** Waze, driving to the pickup address (Waze searches the text; the member checks it before going). */
+export const navHref = (c: Contact | null): string | null => (c?.address ? `https://waze.com/ul?q=${encodeURIComponent(c.address)}&navigate=yes` : null);

@@ -38,9 +38,10 @@ npm run test:int      # integration tests against the local stack
   only from `server-only` modules, never logged, never returned. `.env*` stays git-ignored.
 - Never store or show exact addresses, chat links, message history or raw Location/Details
   text. The PII guard rejects them (and phones) in every field; don't weaken it to pass data.
-  The ONE exception (owner, 2026-12-07): a seller's phone in `contact.phone` → `find_contacts`,
-  normalized, readable by members, deleted on leaving the board or after 14 days, never shown
-  as digits, never in `finds`, the API reads or the logs.
+  The exceptions (owner, 2026-12-07): a seller's phone in `contact.phone` and the pickup address
+  in `contact.address` → `find_contacts`, readable by members, deleted on leaving the board or
+  after 14 days, shown only as buttons (WhatsApp/call/Waze), never in `finds`, the API reads or
+  the logs.
 - The board sends nothing: the WhatsApp/call buttons only open the member's own app with
   YOTIS's draft typed in. "Listing found" ≠ "available".
 - No stock or AI photos: a find without a photo shows the honest "אין תמונה" state.

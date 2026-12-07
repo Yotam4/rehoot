@@ -6,8 +6,8 @@ import { AREA_LABEL, CAR_SHORT, type BoardFind } from "@/lib/board/types";
 import { Avatar } from "@/components/Avatar";
 import { Photo } from "@/components/board/bits";
 import { memberOf, nameOf, useBoard } from "@/components/board/context";
-import { WaIcon } from "@/components/board/ContactButtons";
-import { chatHref } from "@/lib/board/contact";
+import { NavIcon, WaIcon } from "@/components/board/ContactButtons";
+import { chatHref, navHref } from "@/lib/board/contact";
 
 export function PickupList({ finds }: { finds: BoardFind[] }) {
   const { members, now, open } = useBoard();
@@ -54,6 +54,7 @@ export function PickupList({ finds }: { finds: BoardFind[] }) {
             </p>
             {g.finds.map((f) => {
               const chat = chatHref(f.contact);
+              const nav = navHref(f.contact);
               return (
                 <div className="prow" key={f.source_id}>
                   <button className="row" onClick={() => open(f.source_id)}>
@@ -68,6 +69,11 @@ export function PickupList({ finds }: { finds: BoardFind[] }) {
                   {chat && (
                     <a className="cta wa sq" href={chat} target="_blank" rel="noopener noreferrer" aria-label={`וואטסאפ למוכר: ${f.title}`}>
                       <WaIcon />
+                    </a>
+                  )}
+                  {nav && (
+                    <a className="cta sq" href={nav} target="_blank" rel="noopener noreferrer" aria-label={`ניווט לאיסוף בוויז: ${f.title}`}>
+                      <NavIcon />
                     </a>
                   )}
                 </div>

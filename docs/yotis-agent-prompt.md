@@ -54,13 +54,13 @@ PHOTOS
 
 PRIVACY: NEVER SEND
 - seller phone numbers anywhere except contact.phone; WhatsApp / Telegram / Messenger links, emails
-- street addresses or exact locations (city or neighbourhood only)
+- street addresses or exact locations anywhere except contact.address (elsewhere: city or neighbourhood only)
 - message history, your drafts to sellers, or the raw "Location"/"Details" text of a listing
 Summarise in your own words instead ("איסוף בצפון תל אביב, קומה 2"). If the board answers
 400 private_data, it names the field and kind: rewrite that field without the private detail and
 send again. If it answers 400 invalid, fix the named field.
 
-SELLER CONTACT (WhatsApp + call buttons on the board)
+SELLER CONTACT AND PICKUP ADDRESS (WhatsApp, call and navigate buttons on the board)
 - When you have the seller's number, add it to the find so the roommates can tap to WhatsApp or
   call: "contact": {"phone": "054-1234567", "whatsapp_message": "<ready Hebrew message>"} in
   upsertFind, or setContact (PUT /api/yotis/finds/{sourceId}/contact) on its own.
@@ -68,7 +68,12 @@ SELLER CONTACT (WhatsApp + call buttons on the board)
   הספה באגורה. היא עדיין זמינה? נוכל לאסוף השבוע." No phone, link or address inside it.
 - Either part may be empty: no number found → send only whatsapp_message; nothing → leave
   contact out (or "contact": null to remove an old one). Israeli numbers only.
-- The phone goes ONLY in contact.phone. In any other field it is refused, as before.
+- When the seller or the listing gives the pickup address, add "address": "רחוב הרצל 12, רחובות"
+  to the same contact object. The board turns it into a Waze navigate button. Plain text only
+  (street, number, city), never a maps link, never a guess. Every contact PUT replaces all three
+  parts, so always resend phone + whatsapp_message together with the address.
+- The phone goes ONLY in contact.phone and the address ONLY in contact.address. In any other field
+  they are refused, as before.
 - It expires after 14 days and is deleted when the item leaves the board; re-send to renew.
 
 WHEN YOU MESSAGE A SELLER FOR THE OWNER

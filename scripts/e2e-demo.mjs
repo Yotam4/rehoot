@@ -195,13 +195,17 @@ check("clear resets the person filter", (await N.locator(".cardx").count()) > 1)
 // 9c. seller contact: WhatsApp with YOTIS's draft + call; either part may be missing
 const contact = (id, body) => fetch(`${BASE}/api/yotis/finds/${id}/contact`, { method: "PUT", headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
 const draft = "היי, ראיתי את הספה באגורה. היא עדיין זמינה? אפשר לאסוף השבוע.";
-check("contact saved", (await contact("sample-sofa", { phone: "054-123-4567", whatsapp_message: draft })).outcome === "ok");
+check("contact saved", (await contact("sample-sofa", { phone: "054-123-4567", whatsapp_message: draft, address: "רחוב הרצל 12, רחובות (דוגמה)" })).outcome === "ok");
 check("draft-only contact saved", (await contact("sample-lamp", { whatsapp_message: "היי, המנורה עוד אצלך?" })).has_phone === false);
 await N.waitForTimeout(1500);
 const sofa = N.locator(".cardx", { hasText: "ספת שלושה" });
 const waHref = await sofa.locator(".cta.wa").getAttribute("href");
 check("card: WhatsApp opens the seller's chat with the draft", waHref === `https://wa.me/972541234567?text=${encodeURIComponent(draft)}`, waHref ?? "none");
 check("card: square call button dials the number", (await sofa.getByRole("link", { name: "חיוג למוכר" }).getAttribute("href")) === "tel:+972541234567");
+const wazeHref = `https://waze.com/ul?q=${encodeURIComponent("רחוב הרצל 12, רחובות (דוגמה)")}&navigate=yes`;
+check("card: square navigate button opens Waze to the address", (await sofa.getByRole("link", { name: "ניווט לאיסוף בוויז" }).getAttribute("href")) === wazeHref);
+check("no address: no navigate button", (await N.locator(".cardx", { hasText: "מנורת עמידה" }).getByRole("link", { name: "ניווט לאיסוף בוויז" }).count()) === 0);
+check("the address is never shown as text", !(await N.locator("body").innerText()).includes("הרצל"));
 check("the number is never shown as text", !(await N.locator("body").innerText()).match(/054.?123.?4567|972541234567/));
 const lamp = N.locator(".cardx", { hasText: "מנורת עמידה" });
 check("no number: WhatsApp opens with the draft only, no call button", (await lamp.locator(".cta.wa", { hasText: "פתיחת ההודעה בוואטסאפ" }).count()) === 1 && (await lamp.getByRole("link", { name: "חיוג למוכר" }).count()) === 0);
@@ -232,6 +236,7 @@ await Y.locator(".chip", { hasText: "כולם" }).click();
 await Y.waitForTimeout(200);
 const sofaChat = Y.locator(".prow", { hasText: "ספת שלושה" }).locator("a.cta.wa");
 check("pickup: WhatsApp chat link to the seller, no draft", (await sofaChat.getAttribute("href")) === "https://wa.me/972541234567");
+check("pickup: navigate to the address", (await Y.locator(".prow", { hasText: "ספת שלושה" }).locator("a.cta.sq:not(.wa)").getAttribute("href")) === wazeHref);
 check("pickup: no number → no chat link", (await Y.locator(".prow", { hasText: "מנורת עמידה" }).locator("a.cta.wa").count()) === 0);
 const swPick = await Y.evaluate(() => document.documentElement.scrollWidth);
 check("pickup: no horizontal scroll", swPick <= 360, `scrollWidth=${swPick}`);

@@ -157,7 +157,8 @@ function SheetBody({ find, onClose }: { find: BoardFind; onClose: () => void }) 
               </>
             )}
             <ContactButtons find={find} />
-            {!find.contact.phone && <p className="note">יותיס לא מצא מספר. הוואטסאפ ייפתח עם ההודעה ותבחרו למי לשלוח.</p>}
+            {find.contact.address && <p className="note">הניווט נפתח בוויז עם הכתובת שיותיס מצא. כדאי לוודא אותה מול המוכר.</p>}
+            {!find.contact.phone && find.contact.wa_message && <p className="note">יותיס לא מצא מספר. הוואטסאפ ייפתח עם ההודעה ותבחרו למי לשלוח.</p>}
             <p className="note">הלוח לא שולח כלום. הפרטים יימחקו כשהפריט יוצא מהלוח, ולכל המאוחר {when(find.contact.expires_at, now)}.</p>
           </div>
         )}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { chatHref, telHref, whatsappHref } from "./contact";
+import { chatHref, navHref, telHref, whatsappHref } from "./contact";
 
-const c = (phone: string | null, wa_message: string | null) => ({ phone, wa_message, expires_at: "2026-12-20T00:00:00Z" });
+const c = (phone: string | null, wa_message: string | null, address: string | null = null) => ({ phone, wa_message, address, expires_at: "2026-12-20T00:00:00Z" });
 
 describe("contact links", () => {
   it("WhatsApp to the number with the draft encoded", () => {
@@ -21,4 +21,10 @@ describe("contact links", () => {
     expect(chatHref(null)).toBeNull();
   });
   it("nothing at all: no links", () => expect(whatsappHref(c(null, null))).toBeNull());
+  it("navigate: Waze to the address, encoded; nothing without one", () => {
+    expect(navHref(c(null, null, "הרצל 12, רחובות"))).toBe(`https://waze.com/ul?q=${encodeURIComponent("הרצל 12, רחובות")}&navigate=yes`);
+    expect(navHref(c(null, null, "a&b=c #1"))).toBe("https://waze.com/ul?q=a%26b%3Dc%20%231&navigate=yes");
+    expect(navHref(c("+972541234567", "היי"))).toBeNull();
+    expect(navHref(null)).toBeNull();
+  });
 });
