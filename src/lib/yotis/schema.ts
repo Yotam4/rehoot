@@ -10,6 +10,7 @@ const https = () => z.url({ protocol: /^https$/ });
 export const At = z.iso.datetime({ offset: true });
 
 export const CATEGORY = ["bedrooms", "living", "kitchen", "utility", "music", "decor", "scooters"] as const;
+export const NEED_CATEGORY = ["bedrooms", "living", "kitchen", "utility", "music", "decor"] as const;
 export const AREA = ["tel_aviv", "hod_hasharon", "hadera", "other"] as const;
 export const CAR_FIT = ["car", "maybe", "van"] as const;
 export const NEED_STATUS = ["נדרש", "אופציונלי", "בירור", "הושלם", "הצעה", "לא נדרש"] as const;
@@ -85,7 +86,7 @@ export const NeedsInput = z
           .object({
             key: t(60),
             name: t(60),
-            category: opt(z.enum(CATEGORY)),
+            category: opt(z.enum(NEED_CATEGORY)),
             status: z.enum(NEED_STATUS),
             target: z.int().min(0).default(1),
             owned: z.int().min(0).default(0),
