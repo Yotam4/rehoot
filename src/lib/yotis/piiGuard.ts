@@ -9,12 +9,12 @@ const CHAT_LINK = /(?:wa\.me|whatsapp\.com|t\.me\/|telegram\.me|m\.me\/|messenge
 // scanning so "054\u200F-1234567" is still a phone number.
 const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
 // Phones are found in DIGIT RUNS, not by spelling. A run is digit groups joined by separators
-// (space/newline . , - – — / ( ) _ * | · •). Every consecutive window of a run's groups is tested
+// (space/newline . , - ־ – — / ( ) _ * | · •; ־ is the Hebrew maqaf). Every consecutive window of a run's groups is tested
 // against an anchored Israeli phone shape, so neither what glues to a number ("טל.054…", "tel054…")
 // nor how it is split ("03-61-23-456", "054–123–4567") nor a number beside it ("מחיר 300 054-…",
 // "054-1234567 3 כיסאות") can hide it. Refusing a borderline find costs YOTIS a rephrase; a leaked
 // number can't be taken back — so this errs toward refusing (review rounds 3–4).
-const SEPS = "\\s.,\\-\u2010-\u2015\u2212\uFF0D/\uFF0F()_*|\u00B7\u2022";
+const SEPS = "\\s.,\\-\u05BE\u2010-\u2015\u2212\uFF0D/\uFF0F()_*|\u00B7\u2022";
 const RUN = new RegExp(`\\+?\\d+(?:[${SEPS}]+\\+?\\d+)*`, "g");
 const GROUP = /\+?\d+/g;
 // 0XX… / +972 / 00972 — mobile and VoIP 10 digits, landline 9 ("+972 (0)54…" is caught by the

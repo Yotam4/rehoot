@@ -95,8 +95,9 @@ Each item is **either** `{"url": "https://cdn.agora.co.il/…"}` **or** `{"data"
   so these were not used.
 - If none of the photos you send can be used, the find keeps the photos it already has.
   `"photos": []` clears them; leaving `photos` out keeps them.
-- Any digits that join (across spaces, dots, dashes, slashes, brackets) into an Israeli phone
-  number — 10 digits starting 05/07, 9 starting 02/03/04/08/09, or +972 — are refused as `phone`,
+- Digit groups that join (across spaces, dots, dashes incl. the maqaf ־, slashes, brackets) into an
+  Israeli phone number — 10 digits starting 05/07, 9 starting 02/03/04/08/09, or with 972 / +972 /
+  00972 in front — are refused as `phone`,
   even when they are a model code or sizes in metres (`0.80/0.60/0.45`). Write sizes in cm
   (`80×60×45`) and dates with a 4-digit year (`02.12.2026`).
 
