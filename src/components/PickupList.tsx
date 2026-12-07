@@ -52,7 +52,7 @@ function Pickup({ finds }: { finds: BoardFind[] }) {
       {!groups.length && (
         <div className="empty">
           <strong>אין עדיין מה לאסוף</strong>
-          כשמישהו לוחץ ״אני על זה״, המציאה מופיעה כאן.
+          כשמישהו לוחץ ״על זה״, המציאה מופיעה כאן.
         </div>
       )}
       {groups.map((g) => {

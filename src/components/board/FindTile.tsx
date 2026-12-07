@@ -1,6 +1,7 @@
 "use client";
 import type { BoardFind } from "@/lib/board/types";
 import { ClaimControl } from "./ClaimControl";
+import { ContactButtons } from "./ContactButtons";
 import { Badges, needFor, Photo, Price } from "./bits";
 import { useBoard } from "./context";
 import { RemoveButton } from "./RemoveButton";
@@ -36,8 +37,11 @@ export function FindTile({ find }: { find: BoardFind }) {
       </div>
       {find.state.status === "active" && (
         <div className="tf">
-          <ClaimControl find={find} />
-          <RemoveButton find={find} />
+          <div className="tr">
+            <ClaimControl find={find} />
+            <RemoveButton find={find} />
+          </div>
+          <ContactButtons find={find} icons />
         </div>
       )}
     </article>

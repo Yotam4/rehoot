@@ -8,16 +8,7 @@ import type { BoardFind } from "@/lib/board/types";
 import { nameOf, useBoard } from "./context";
 
 const XIcon = () => (
-  <svg
-    width="18"
-    height="18"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.2"
-    strokeLinecap="round"
-    aria-hidden="true"
-  >
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
     <path d="M6 6l12 12M18 6 6 18" />
   </svg>
 );
@@ -27,15 +18,7 @@ const XIcon = () => (
  * everyone ("not relevant", everyone's archive). A held item goes for everyone only by its holder
  * or the owner; the dialog says who instead of letting the tap fail.
  */
-export function RemoveButton({
-  find,
-  label = false,
-  onDone,
-}: {
-  find: BoardFind;
-  label?: boolean;
-  onDone?: () => void;
-}) {
+export function RemoveButton({ find, label = false, onDone }: { find: BoardFind; label?: boolean; onDone?: () => void }) {
   const { me, members, refresh } = useBoard();
   const dlg = useRef<HTMLDialogElement | null>(null);
   const [busy, setBusy] = useState(false);
@@ -51,20 +34,14 @@ export function RemoveButton({
   const canAll = !holder || holder === me.id || me.is_owner;
   const holderName = holder ? nameOf(members, holder) : "";
 
-  const rpc = (fn: string) =>
-    browserClient().rpc(fn, { p_source_id: find.source_id });
+  const rpc = (fn: string) => browserClient().rpc(fn, { p_source_id: find.source_id });
   async function run(fn: "hide_find_for_me" | "dismiss_find") {
     if (busy) return;
     setBusy(true);
     const { error } = await rpc(fn);
     setBusy(false);
     dlg.current?.close();
-    if (error)
-      return toast(
-        error.message === "held_by_other"
-          ? `${error.details || "מישהו"} על זה, אז רק הוא או המנהל יכולים להסיר לכולם`
-          : rpcMessage(error),
-      );
+    if (error) return toast(error.message === "held_by_other" ? `${error.details || "מישהו"} על זה, אז רק הוא או המנהל יכולים להסיר לכולם` : rpcMessage(error));
     onDone?.();
     refresh();
     if (fn === "dismiss_find") return toast("הוסר לכולם ועבר לארכיון");
@@ -95,42 +72,17 @@ export function RemoveButton({
         {label && "הסרה"}
       </button>
       {open && (
-        <dialog
-          ref={mount}
-          className="confirm"
-          onClose={() => setOpen(false)}
-          aria-labelledby={`rm-${find.source_id}`}
-          onClick={(e) => e.target === dlg.current && dlg.current?.close()}
-        >
+        <dialog ref={mount} className="confirm" onClose={() => setOpen(false)} aria-labelledby={`rm-${find.source_id}`} onClick={(e) => e.target === dlg.current && dlg.current?.close()}>
           <h2 id={`rm-${find.source_id}`}>להסיר את ״{find.title}״?</h2>
-          <button
-            className="opt"
-            disabled={busy}
-            onClick={() => run("hide_find_for_me")}
-          >
+          <button className="opt" disabled={busy} onClick={() => run("hide_find_for_me")}>
             <b>רק אצלי</b>
-            <span>
-              נעלם מהלוח שלך. שאר השותפים עדיין רואים אותו, ואפשר להחזיר אותו
-              מהארכיון.
-            </span>
+            <span>נעלם מהלוח שלך. שאר השותפים עדיין רואים אותו, ואפשר להחזיר אותו מהארכיון.</span>
           </button>
-          <button
-            className="opt"
-            disabled={busy || !canAll}
-            onClick={() => run("dismiss_find")}
-          >
+          <button className="opt" disabled={busy || !canAll} onClick={() => run("dismiss_find")}>
             <b>לכולם</b>
-            <span>
-              {canAll
-                ? "עובר לארכיון של כולם כ״לא רלוונטי״."
-                : `${holderName} על זה, אז רק ${holderName} או מנהל הלוח יכולים להסיר אותו לכולם.`}
-            </span>
+            <span>{canAll ? "עובר לארכיון של כולם כ״לא רלוונטי״." : `${holderName} על זה, אז רק ${holderName} או מנהל הלוח יכולים להסיר אותו לכולם.`}</span>
           </button>
-          <button
-            className="ghost"
-            style={{ width: "100%" }}
-            onClick={() => dlg.current?.close()}
-          >
+          <button className="ghost" style={{ width: "100%" }} onClick={() => dlg.current?.close()}>
             ביטול
           </button>
         </dialog>

@@ -2,6 +2,7 @@
 import { deadlineLabel, priceLabel } from "@/lib/board/format";
 import { CAR_SHORT, type BoardFind } from "@/lib/board/types";
 import { ClaimControl } from "./ClaimControl";
+import { ContactButtons } from "./ContactButtons";
 import { needFor, Photo } from "./bits";
 import { useBoard } from "./context";
 import { RemoveButton } from "./RemoveButton";
@@ -24,27 +25,36 @@ export function FindRow({ find }: { find: BoardFind }) {
           <span className="np">אין תמונה</span>
         </span>
       )}
-      <div className="lb" onClick={onOpen} onKeyDown={(e) => e.key === "Enter" && onOpen()} role="button" tabIndex={0} aria-label={`פרטים: ${find.title}`}>
-        <h2>
-          {find.standout ? "★ " : ""}
-          {find.title}
-        </h2>
-        <div className="l2">
-          {price && <span className={`lp${find.price_ils === 0 ? " free" : ""}`}>{price}</span>}
-          {price && line1 ? " · " : ""}
-          {line1}
+      <div className="lm">
+        <div className="lh">
+          <div className="lb" onClick={onOpen} onKeyDown={(e) => e.key === "Enter" && onOpen()} role="button" tabIndex={0} aria-label={`פרטים: ${find.title}`}>
+            <h2>
+              {find.standout ? "★ " : ""}
+              {find.title}
+            </h2>
+            <div className="l2">
+              {price && <span className={`lp${find.price_ils === 0 ? " free" : ""}`}>{price}</span>}
+              {price && line1 ? " · " : ""}
+              {line1}
+            </div>
+            <div className="l2">
+              {needFor(find, needs) && <span className="need">צריך · </span>}
+              {scores}
+              {find.state.availability_confirmed_at && <span className="need"> · אושר זמין</span>}
+              {find.outreach.length > 0 && " · פנו למוכר"}
+              {find.contact?.phone && " · יש מספר"}
+              {find.contact?.address && " · יש כתובת"}
+            </div>
+          </div>
+          <RemoveButton find={find} />
         </div>
-        <div className="l2">
-          {needFor(find, needs) && <span className="need">צריך · </span>}
-          {scores}
-          {find.state.availability_confirmed_at && <span className="need"> · אושר זמין</span>}
-          {find.outreach.length > 0 && " · פנו למוכר"}
-          {find.contact?.phone && " · יש מספר"}
-          {find.contact?.address && " · יש כתובת"}
-        </div>
+        {find.state.status === "active" && (
+          <div className="la">
+            <ClaimControl find={find} />
+            <ContactButtons find={find} icons />
+          </div>
+        )}
       </div>
-      {find.state.status === "active" && <ClaimControl find={find} />}
-      <RemoveButton find={find} />
     </div>
   );
 }

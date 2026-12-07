@@ -230,3 +230,18 @@ dialog.confirm .opt b{display:block;font-size:16px;margin-bottom:2px}
 dialog.confirm .opt span{display:block;font-size:13px;color:var(--mut);line-height:1.4}
 dialog.confirm .opt:disabled{opacity:.55;cursor:not-allowed}
 dialog.confirm .opt:not(:disabled):active{transform:scale(.98)}
+/* contact icons in list rows and grid tiles: squares only, no words */
+.contactbar.icons{padding:0;gap:6px;flex-wrap:nowrap}
+.li{align-items:flex-start}
+.li .lm{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.li .lh{display:flex;align-items:flex-start;gap:6px}
+.li .lh .ghost.rm.sq{height:40px;width:40px}
+.li .la{display:flex;align-items:center;gap:6px}
+.li .la .contactbar.icons{margin-inline-start:auto}
+.li .la .cta.sq,.tile .cta.sq{flex:0 0 40px;width:40px;min-height:40px;height:40px;border-radius:10px}
+.tile .tf{display:flex;flex-direction:column;gap:6px}
+.tile .tr{display:flex;gap:6px;align-items:center}
+.tile .tr .claim,.tile .tr .taken{flex:1;width:auto;min-width:0}
+.tile .tr .taken{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tile .tr .ghost.rm.sq{width:40px;height:40px;margin:0}
+.tile .contactbar.icons .cta.sq{flex:1 1 0;width:auto}

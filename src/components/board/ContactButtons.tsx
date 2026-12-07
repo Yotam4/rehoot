@@ -32,7 +32,8 @@ export const NavIcon = () => (
  * nothing. Navigate opens Google Maps to the pickup address (else the city). Each button hides when its data is missing;
  * nothing at all → nothing rendered.
  */
-export function ContactButtons({ find, compact = false }: { find: BoardFind; compact?: boolean }) {
+/** `icons`: every button a square icon (list rows and grid tiles, where there is no room for words). */
+export function ContactButtons({ find, compact = false, icons = false }: { find: BoardFind; compact?: boolean; icons?: boolean }) {
   const c = find.contact;
   if (find.state.status !== "active") return null;
   const wa = c && whatsappHref(c);
@@ -54,31 +55,31 @@ export function ContactButtons({ find, compact = false }: { find: BoardFind; com
     }
   }
   return (
-    <div className="contactbar" role="group" aria-label="יצירת קשר עם המוכר">
+    <div className={icons ? "contactbar icons" : "contactbar"} role="group" aria-label="יצירת קשר עם המוכר">
       {copyOnly && (
-        <button type="button" className="cta wa" onClick={copy}>
+        <button type="button" className={icons ? "cta wa sq" : "cta wa"} onClick={copy} aria-label={icons ? "העתקת ההודעה למוכר" : undefined}>
           <CopyIcon />
-          העתקת ההודעה
+          {!icons && "העתקת ההודעה"}
         </button>
       )}
       {wa && !copyOnly && (
-        <a className="cta wa" href={wa} target="_blank" rel="noopener noreferrer" onClick={stop}>
+        <a className={icons ? "cta wa sq" : "cta wa"} href={wa} target="_blank" rel="noopener noreferrer" onClick={stop} aria-label={icons ? "וואטסאפ למוכר" : undefined}>
           <WaIcon />
-          וואטסאפ למוכר
+          {!icons && "וואטסאפ למוכר"}
         </a>
       )}
       {tel && (
         // on a card the call is a square icon beside WhatsApp (Mobbin: Vestiaire's secondary action)
-        <a className={`cta${compact && wa ? " sq" : ""}`} href={tel} onClick={stop} aria-label="חיוג למוכר">
+        <a className={`cta${icons || (compact && wa) ? " sq" : ""}`} href={tel} onClick={stop} aria-label="חיוג למוכר">
           <PhoneIcon />
-          {compact && wa ? null : "חיוג"}
+          {icons || (compact && wa) ? null : "חיוג"}
         </a>
       )}
       {nav && (
         // on a card it is always a square icon, like the call button beside WhatsApp; solid blue = a real address
-        <a className={`cta${compact ? " sq" : ""}${exact ? " exact" : ""}`} href={nav} target="_blank" rel="noopener noreferrer" onClick={stop} aria-label={exact ? "ניווט לאיסוף ב־Google Maps" : `ניווט ב־Google Maps ל${find.city} (אין כתובת מדויקת)`} title={exact ? "ניווט לכתובת האיסוף" : `ניווט ל${find.city}, אין כתובת מדויקת`}>
+        <a className={`cta${compact || icons ? " sq" : ""}${exact ? " exact" : ""}`} href={nav} target="_blank" rel="noopener noreferrer" onClick={stop} aria-label={exact ? "ניווט לאיסוף ב־Google Maps" : `ניווט ב־Google Maps ל${find.city} (אין כתובת מדויקת)`} title={exact ? "ניווט לכתובת האיסוף" : `ניווט ל${find.city}, אין כתובת מדויקת`}>
           <NavIcon />
-          {compact ? null : exact ? "ניווט לכתובת" : `ניווט ל${find.city}`}
+          {compact || icons ? null : exact ? "ניווט לכתובת" : `ניווט ל${find.city}`}
         </a>
       )}
     </div>

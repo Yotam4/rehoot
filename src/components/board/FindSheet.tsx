@@ -204,7 +204,7 @@ function SheetBody({ find, onClose }: { find: BoardFind; onClose: () => void }) 
               )}
             </span>
           </label>
-          <p className="note">מודעה פעילה זה לא הוכחה שהפריט זמין. ״אני על זה״ לא שומר את הפריט אצל המוכר.</p>
+          <p className="note">מודעה פעילה זה לא הוכחה שהפריט זמין. ״על זה״ לא שומר את הפריט אצל המוכר.</p>
         </div>
 
         {(find.condition_note || find.to_check) && (

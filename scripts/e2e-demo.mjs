@@ -73,7 +73,7 @@ check("a photo <img> renders", w > 0, `naturalWidth=${w}`);
 
 // 4. Yotam claims; Noa sees it live
 const lampCardY = Y.locator(".cardx", { hasText: "מנורת עמידה" });
-await lampCardY.getByRole("button", { name: "אני על זה" }).click();
+await lampCardY.getByRole("button", { name: "על זה", exact: true }).click();
 await lampCardY.locator(".taken.mine").waitFor({ timeout: 5000 });
 const t0 = Date.now();
 let live = true;
@@ -110,7 +110,7 @@ check("sort by worth puts the 10/10 turntable first", /פטיפון/.test(await 
 await N.getByLabel("מיון", { exact: true }).selectOption("newest");
 
 // 6. both claim the same find at once
-const mirror = (p) => p.locator(".cardx", { hasText: "מראה גדולה" }).getByRole("button", { name: "אני על זה" });
+const mirror = (p) => p.locator(".cardx", { hasText: "מראה גדולה" }).getByRole("button", { name: "על זה", exact: true });
 await Promise.all([mirror(Y).click(), mirror(N).click()]);
 await Y.waitForTimeout(1500);
 const { data: ms } = await admin.from("find_state").select("claimed_by").eq("source_id", "sample-mirror");
@@ -120,7 +120,7 @@ check("double claim: exactly one holder", ms?.length === 1 && !!ms[0].claimed_by
 const toasts = [];
 await N.locator("[data-sonner-toast]").first().waitFor({ state: "detached", timeout: 10000 }).catch(() => {}); // step 6's toasts gone
 const chair = N.locator(".cardx", { hasText: "כיסא" }).first();
-const chairBtn = chair.getByRole("button", { name: "אני על זה" });
+const chairBtn = chair.getByRole("button", { name: "על זה", exact: true });
 const srcBefore = await N.locator(".cardx img").first().getAttribute("src");
 await chairBtn.click();
 await N.waitForTimeout(700); // let the toast finish its entrance
@@ -138,7 +138,7 @@ check("photo URLs stay the same across a live refresh (browser cache holds)", (a
 const t = (min) => new Date(Date.now() + min * 60e3).toISOString();
 await yotis("e2e-desk", { title: "דוגמה · שולחן כתיבה לבן", category: "bedrooms", price_ils: 200, city: "תל אביב", area: "tel_aviv", listing_url: "https://www.agora.co.il/sample/desk", source_site: "דוגמה", yotis_updated_at: t(1), listed_at: t(0) });
 await N.locator(".cardx", { hasText: "שולחן כתיבה" }).waitFor({ timeout: 5000 }).then(() => check("YOTIS PUT appears live", true), () => check("YOTIS PUT appears live", false));
-await N.locator(".cardx", { hasText: "שולחן כתיבה" }).getByRole("button", { name: "אני על זה" }).click();
+await N.locator(".cardx", { hasText: "שולחן כתיבה" }).getByRole("button", { name: "על זה", exact: true }).click();
 await N.locator(".cardx", { hasText: "שולחן כתיבה" }).locator(".taken.mine").waitFor();
 await yotis("e2e-desk", { title: "דוגמה · שולחן כתיבה לבן", category: "bedrooms", price_ils: 150, city: "תל אביב", area: "tel_aviv", listing_url: "https://www.agora.co.il/sample/desk", source_site: "דוגמה", yotis_updated_at: t(2), listed_at: t(0) });
 await Y.waitForTimeout(1500);
@@ -250,8 +250,8 @@ await N.locator(".sheet.on .draft").scrollIntoViewIfNeeded();
 await shot(N, "06d-contact-sheet");
 await N.keyboard.press("Escape");
 await N.waitForTimeout(300);
-if (await sofa.getByRole("button", { name: "אני על זה" }).count()) {
-  await sofa.getByRole("button", { name: "אני על זה" }).click();
+if (await sofa.getByRole("button", { name: "על זה", exact: true }).count()) {
+  await sofa.getByRole("button", { name: "על זה", exact: true }).click();
   await sofa.locator(".taken").waitFor();
 }
 const swRow = await N.evaluate(() => document.documentElement.scrollWidth);

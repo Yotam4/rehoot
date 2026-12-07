@@ -8,7 +8,7 @@ import type { BoardFind } from "@/lib/board/types";
 import { Avatar } from "@/components/Avatar";
 import { memberOf, nameOf, useBoard } from "./context";
 
-/** "אני על זה", or who has it. Pending state lives on this button only. */
+/** "על זה" (short so the contact icons fit beside it), or who has it. Pending state lives on this button only. */
 export function ClaimControl({ find }: { find: BoardFind }) {
   const { me, members, refresh } = useBoard();
   const [busy, setBusy] = useState(false);
@@ -43,7 +43,7 @@ export function ClaimControl({ find }: { find: BoardFind }) {
 
   return (
     <button className="claim" onClick={claim} disabled={busy || settle.waiting} aria-busy={busy || settle.waiting}>
-      {busy || settle.waiting ? "רגע…" : "אני על זה"}
+      {busy || settle.waiting ? "רגע…" : "על זה"}
     </button>
   );
 }
