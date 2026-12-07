@@ -10,6 +10,9 @@ Everything below is free tier. Nothing here needs a paid plan.
    - `npx supabase link --project-ref rgpkhfcifqsvrnijameb` then `npx supabase db push`, or
    - ask Claude (once the connector sees the org) to apply them one by one.
    `supabase/seed.sql` is **local only**: never run it on the hosted project.
+   **Done 2026-12-07** through the Supabase connector (recorded as `core`, `rpcs`, `yotis`, `storage`,
+   `board_pulse` with apply-time versions, so `supabase db push` would try to re-apply them: apply new
+   migrations the same way, never `db push`). Every function body was checked against these files.
 3. Dashboard → Authentication → Sign In / Providers → **Allow anonymous sign-ins: on**. Keep the
    default rate limits. (Anonymous users see nothing until they redeem an invite.)
 4. Dashboard → Project Settings → API: copy the Project URL, the anon/publishable key and the
