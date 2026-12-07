@@ -27,6 +27,7 @@ const yotis = (id, body, method = "PUT") =>
   fetch(`${BASE}/api/yotis/finds/${id}`, { method, headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
 
 // clean slate for people (finds stay from the seed)
+await admin.from("find_outreach").delete().neq("source_id", "");
 await admin.from("find_state").delete().neq("source_id", "");
 await admin.from("invites").delete().neq("id", "00000000-0000-0000-0000-000000000000");
 await admin.from("devices").delete().neq("member_id", "00000000-0000-0000-0000-000000000000");
@@ -171,14 +172,33 @@ for (const mode of ["רשת", "רשימה", "כרטיסים"]) {
   await shot(N, `06-mode-${mode === "רשת" ? "grid" : mode === "רשימה" ? "list" : "cards"}`);
 }
 
+// 9b. YOTIS messaged a seller: it takes the item, the card says so, and the person filter finds it
+const or = await fetch(`${BASE}/api/yotis/finds/e2e-long/outreach`, { method: "POST", headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" }, body: JSON.stringify({ channel: "agora", sent_at: t(-1), idempotency_key: `e2e-long-msg-${Date.now()}` }) }).then((r) => r.json());
+check("outreach recorded, YOTIS takes the free item", or.outcome === "ok" && or.claim === "yotis", JSON.stringify(or));
+await N.waitForTimeout(1500);
+const longCard = N.locator(".cardx", { hasText: "ארון בגדים" });
+check("card shows 'YOTIS פנה באגורה ב־HH:MM' and YOTIS on it", (await longCard.locator(".contacted", { hasText: /^YOTIS פנה באגורה ב־\d\d:\d\d$/ }).count()) === 1 && (await longCard.locator(".taken", { hasText: "YOTIS על זה" }).count()) === 1);
+check("still not 'available'", (await longCard.locator(".fresh", { hasText: "לא אושר מול המוכר" }).count()) === 1);
+await N.getByLabel("מי על זה או פנה למוכר").selectOption({ label: "YOTIS" });
+await N.waitForTimeout(300);
+check("person filter: YOTIS shows only YOTIS's item", (await N.locator(".cardx").count()) === 1 && (await longCard.count()) === 1);
+await shot(N, "06b-filter-yotis");
+await N.getByRole("button", { name: "ניקוי" }).click();
+await N.waitForTimeout(300);
+check("clear resets the person filter", (await N.locator(".cardx").count()) > 1);
+
 // 10. pickup + owner
 await Y.goto(`${BASE}/pickup`);
 check("pickup groups claimed finds", (await Y.locator(".group").count()) >= 1);
+await Y.locator(".chip", { hasText: "YOTIS" }).click();
+await Y.waitForTimeout(200);
+check("pickup person chips: YOTIS shows only YOTIS's item", (await Y.locator(".group .row").count()) === 1 && (await Y.locator(".group .row", { hasText: "ארון בגדים" }).count()) === 1);
 await shot(Y, "07-pickup");
 await Y.goto(`${BASE}/owner`);
 check("owner page renders for the owner", (await Y.locator("h1", { hasText: "ניהול" }).count()) === 1);
 await Y.getByRole("button", { name: "יצירת קישור לשותף חדש" }).click();
 await Y.locator(".link").waitFor();
+check("owner page marks YOTIS as an agent with no new-device button", (await Y.locator(".pr", { hasText: "YOTIS" }).getByText("סוכן, בלי כניסה ללוח", { exact: false }).count()) === 1 && (await Y.locator(".pr", { hasText: "YOTIS" }).getByRole("button", { name: "מכשיר חדש" }).count()) === 0);
 check("owner invite link shown once", /\/join\/[0-9a-f]{48}$/.test((await Y.locator(".link").textContent()) ?? ""));
 await shot(Y, "08-owner");
 await N.goto(`${BASE}/owner`);

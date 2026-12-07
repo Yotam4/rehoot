@@ -1,5 +1,5 @@
 "use client";
-import { freshness } from "@/lib/board/format";
+import { freshness, outreachLabel } from "@/lib/board/format";
 import { CAR_LABEL, type BoardFind } from "@/lib/board/types";
 import { ClaimControl } from "./ClaimControl";
 import { Badges, ListingLink, needFor, Photo, Price } from "./bits";
@@ -56,6 +56,7 @@ export function FindCard({ find }: { find: BoardFind }) {
             `${find.state.status === "collected" ? "נאסף" : "לא רלוונטי"}${find.state.claimed_by ? ` · ${nameOf(members, find.state.claimed_by)}` : ""}`
           )}
         </div>
+        {find.outreach[0] && <div className="fresh contacted">{outreachLabel(find.outreach[0], members, now)}</div>}
       </div>
       {active && (
         <div className="foot">

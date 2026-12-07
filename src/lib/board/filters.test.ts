@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyView, counts, DEFAULT_VIEW, groupForPickup, isFiltered, type View } from "./filters";
+import { applyView, counts, DEFAULT_VIEW, byPerson, groupForPickup, isFiltered, type View } from "./filters";
 import { EMPTY_STATE, type BoardFind, type Need } from "./types";
 
 const now = new Date("2026-12-06T10:00:00+02:00");
@@ -10,7 +10,7 @@ const f = (o: Partial<BoardFind> & { claimed?: string | null; dest?: "shared" | 
     source_id: `f${n++}`, title: "פריט", price_ils: 100, city: "תל אביב", area: "tel_aviv", category: "living", dimensions: null, condition_note: null, to_check: null, pickup_note: null,
     car_fit: null, floor: null, elevator: null, needs_disassembly: null, condition_score: 5, condition_reason: "x", worth_score: 5, worth_reason: "x", est_new_price_ils: null, brand_model: null,
     age_years: null, standout: false, need_key: null, listing_url: "https://a", source_site: "agora", listed_at: null, last_seen_live_at: null, pickup_deadline: null,
-    created_at: "2026-12-06T08:00:00+02:00", photos: [], state: { ...EMPTY_STATE, claimed_by: claimed, destination: dest, destination_member: destM, status }, ...(rest as Partial<BoardFind>),
+    created_at: "2026-12-06T08:00:00+02:00", photos: [], outreach: [], state: { ...EMPTY_STATE, claimed_by: claimed, destination: dest, destination_member: destM, status }, ...(rest as Partial<BoardFind>),
   };
 };
 const me = "me";
@@ -118,5 +118,24 @@ describe("groupForPickup", () => {
     expect(g.map((x) => x.area)).toEqual(["hadera", "tel_aviv"]);
     expect(g[0]).toMatchObject({ vanCount: 1, earliestDeadline: "2026-12-08" });
     expect(g[1].finds).toHaveLength(2);
+  });
+});
+
+describe("person filter", () => {
+  const held = f({ claimed: "y" });
+  const wrote = f({ claimed: "dana", outreach: [{ member_id: "y", channel: "agora", sent_at: "2026-12-06T08:00:00Z" }] });
+  const other = f({ claimed: "dana" });
+  const free = f();
+  const list = [held, wrote, other, free];
+  it("matches what the person holds or wrote to the seller about", () => {
+    expect(list.filter((x) => byPerson(x, "y"))).toEqual([held, wrote]);
+    expect(list.filter((x) => byPerson(x, "dana"))).toEqual([wrote, other]);
+    expect(list.filter((x) => byPerson(x, "any"))).toEqual(list);
+  });
+  it("narrows the board and counts as a filter", () => {
+    const v: View = { ...DEFAULT_VIEW, person: "y" };
+    expect(applyView(list, v, { me, needs, now }).map((x) => x.source_id).sort()).toEqual([held.source_id, wrote.source_id].sort());
+    expect(isFiltered(v)).toBe(true);
+    expect(isFiltered(DEFAULT_VIEW)).toBe(false);
   });
 });

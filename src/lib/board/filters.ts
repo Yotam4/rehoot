@@ -18,9 +18,11 @@ export type View = {
   area: Area | "any";
   priceMax: PriceMax;
   scoreMin: ScoreMin;
+  /** A member id: finds that person holds or wrote to the seller about. */
+  person: "any" | string;
 };
 
-export const DEFAULT_VIEW: View = { tab: "all", chips: [], q: "", sort: "newest", since: "any", category: "any", area: "any", priceMax: "any", scoreMin: "any" };
+export const DEFAULT_VIEW: View = { tab: "all", chips: [], q: "", sort: "newest", since: "any", category: "any", area: "any", priceMax: "any", scoreMin: "any", person: "any" };
 
 export const SINCE_DAYS: Record<Exclude<Since, "any">, number> = { today: 0, "3d": 2, week: 6, month: 29 };
 
@@ -42,9 +44,13 @@ export function counts(finds: BoardFind[], me: string): Record<Tab, number> {
   return { all: a.length, free: a.filter((f) => byTab(f, "free", me)).length, mine: a.filter((f) => byTab(f, "mine", me)).length, others: a.filter((f) => byTab(f, "others", me)).length };
 }
 
+/** The person filter (board dropdown + pickup chips): holds it, or messaged the seller about it. */
+export const byPerson = (f: BoardFind, person: string) =>
+  person === "any" || f.state.claimed_by === person || f.outreach.some((o) => o.member_id === person);
+
 /** True when anything beyond the tab narrows the list (drives the "clear" button). */
 export const isFiltered = (v: View) =>
-  v.chips.length > 0 || v.q.trim() !== "" || v.since !== "any" || v.category !== "any" || v.area !== "any" || v.priceMax !== "any" || v.scoreMin !== "any";
+  v.chips.length > 0 || v.q.trim() !== "" || v.since !== "any" || v.category !== "any" || v.area !== "any" || v.priceMax !== "any" || v.scoreMin !== "any" || v.person !== "any";
 
 const norm = (s: string) => s.toLocaleLowerCase("he").replace(/[״"׳']/g, "");
 
@@ -63,6 +69,7 @@ export function applyView(finds: BoardFind[], v: View, ctx: { me: string; needs:
       if (c === "shared" && f.state.destination !== "shared") return false;
       if (c === "room" && !(f.state.destination === "room" && f.state.destination_member === ctx.me)) return false;
     }
+    if (!byPerson(f, v.person)) return false;
     if (v.since !== "any" && ilDaysBetween(relevantDate(f), ctx.now) > SINCE_DAYS[v.since]) return false;
     if (v.category !== "any" && f.category !== v.category) return false;
     if (v.area !== "any" && f.area !== v.area) return false;

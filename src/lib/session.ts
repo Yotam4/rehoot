@@ -1,6 +1,6 @@
 import "server-only";
 import { sessionClient } from "@/lib/supabase/server";
-import type { Member } from "@/lib/board/types";
+import { MEMBER_COLS, type Member } from "@/lib/board/types";
 
 export type Session = Awaited<ReturnType<typeof sessionClient>>;
 export type Me = { member: Member; sb: Session };
@@ -14,7 +14,7 @@ export async function currentMember(sb?: Session): Promise<Me | null> {
   const client = sb ?? (await sessionClient());
   const [{ data: id }, { data: members }] = await Promise.all([
     client.rpc("current_member_id"),
-    client.from("members").select("id, display_name, is_owner").is("revoked_at", null),
+    client.from("members").select(MEMBER_COLS).is("revoked_at", null),
   ]);
   if (!id) return null;
   const member = ((members ?? []) as Member[]).find((m) => m.id === id);

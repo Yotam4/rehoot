@@ -24,6 +24,7 @@ A wrong or missing key → `401 {"error":"unauthorized"}` and nothing changes.
 | `PUT /api/yotis/finds/{sourceId}` with `"on_board": false` | The listing is gone, sold, or no longer worth showing | the same Find, `on_board:false` |
 | `DELETE /api/yotis/finds/{sourceId}?at=<your yotis_updated_at>` | Same as above, without a body. URL-encode `at` (`+` → `%2B`); an unparseable `at` → 400 | none |
 | `GET /api/yotis/finds/{sourceId}` | Check what the board stored | none |
+| `POST /api/yotis/finds/{sourceId}/outreach` | You messaged this find's seller for the owner (section 6b) | `{ "channel", "sent_at", "idempotency_key" }` |
 | `PUT /api/yotis/needs` | After any change to the Notion checklist `מלאי וציוד לדירה`, or hourly | `{ "needs": [...] }` (section 5) |
 
 - **`sourceId`** is your CRM's `מזהה מקור`, e.g. `agora-7731045`. Allowed: letters, digits,
@@ -32,8 +33,9 @@ A wrong or missing key → `401 {"error":"unauthorized"}` and nothing changes.
 - **Ordering.** Every PUT carries `yotis_updated_at` = when *you* changed it (ISO 8601 **with a
   time-zone offset**). The board keeps a write only if it is newer than what it has. An older or
   equal timestamp returns `{"outcome":"ignored_stale"}` and changes nothing. So retries are safe.
-- **Roommates' state is theirs.** Your writes never touch who claimed a find, its status, or the
-  "confirmed available" mark. Hiding and re-showing a find keeps its claim.
+- **Roommates' state is theirs.** Your PUT/DELETE writes never touch who claimed a find, its status,
+  or the "confirmed available" mark. Hiding and re-showing a find keeps its claim. The one exception
+  is the outreach call (section 6b), which claims a *free* find for YOTIS.
 
 Responses: `200 {"outcome":"ok"|"ignored_stale","source_id","photos_saved","warnings":[]}`,
 `400 {"error":"invalid","field","message"}`, `400 {"error":"private_data","field","kind"}`,
@@ -123,8 +125,29 @@ Summarise in your own words instead (`איסוף בצפון תל אביב, קו�
 field; if it refuses, the response names the field and the kind (`phone`, `chat_link`, `street`,
 `email`). Rewrite that field and PUT again.
 
-YOTIS never contacts, reserves, negotiates or arranges pickup on the roommates' behalf. The board
-has no button that does either.
+The board has no button that messages a seller or posts anywhere.
+
+## 6b. Messaging a seller for the owner (outreach)
+
+The owner sometimes lets YOTIS write to a seller (WhatsApp, Agora, …) on their behalf. Only for an
+item the owner approved, and only after you saw the message actually go out:
+
+```
+POST /api/yotis/finds/agora-7731045/outreach
+{ "channel": "agora", "sent_at": "2026-12-07T10:32:00+02:00", "idempotency_key": "agora-7731045-msg-1" }
+→ 200 {"outcome":"ok","source_id":"agora-7731045","claim":"yotis"}
+```
+
+- `channel`: `whatsapp` · `agora` · `yad2` · `facebook` · `other`. `sent_at`: ISO with offset,
+  within the last 7 days. `idempotency_key`: one per message (8–80 of `A-Z a-z 0-9 . _ : -`);
+  resending the same key returns `"duplicate"` and changes nothing.
+- The board shows it as **YOTIS פנה באגורה ב־10:32**, and YOTIS becomes the one "on it" (`claim:"yotis"`),
+  like a roommate. If a roommate already holds it, their claim stays (`claim:"member"`).
+- No other field exists: never send the message text, the seller's name or phone, or a chat link.
+  It never marks the item available; that is still a roommate's check after talking to the seller.
+- YOTIS is a member row with no sign-in: no invite link can be made for it. `403 yotis_revoked`
+  means the owner turned it off on `/owner`. `404`: unknown or hidden find. `409 key_reused`: that
+  key was used for a different find.
 
 ## 7. Confirming it worked
 

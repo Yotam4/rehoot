@@ -79,6 +79,17 @@ const Needs = {
   },
 };
 
+const Outreach = {
+  type: "object",
+  additionalProperties: false,
+  required: ["channel", "sent_at", "idempotency_key"],
+  properties: {
+    channel: { type: "string", enum: ["whatsapp", "agora", "yad2", "facebook", "other"] },
+    sent_at: { ...dt, description: "When the message went out (within the last 7 days, not in the future)" },
+    idempotency_key: { type: "string", pattern: "^[A-Za-z0-9._:-]{8,80}$", description: "One per message; resending it is safe" },
+  },
+};
+
 const sourceId = { name: "sourceId", in: "path", required: true, schema: { type: "string", pattern: "^[A-Za-z0-9._:-]{1,80}$" } };
 const Result = { type: "object", properties: { outcome: { type: "string", enum: ["ok", "ignored_stale"] }, source_id: { type: "string" }, photos_saved: { type: "integer" }, warnings: { type: "array", items: { type: "string" } } } };
 const Err = { type: "object", properties: { error: { type: "string" }, field: { type: "string" }, kind: { type: "string" }, message: { type: "string" } } };
@@ -90,13 +101,29 @@ export function GET(req: Request) {
     openapi: "3.1.0",
     info: { title: "מציאות לדירה — YOTIS API", version: "1.0.0", description: "Post, update and hide apartment finds. Never send seller contact details, exact addresses, chat links or message history." },
     servers: [{ url: origin }],
-    components: { securitySchemes: { bearer: { type: "http", scheme: "bearer" } }, schemas: { Find, Needs } },
+    components: { securitySchemes: { bearer: { type: "http", scheme: "bearer" } }, schemas: { Find, Needs, Outreach } },
     security: [{ bearer: [] }],
     paths: {
       "/api/yotis/finds/{sourceId}": {
         put: { operationId: "upsertFind", parameters: [sourceId], requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/Find" } } } }, responses: { "200": r("stored or ignored as stale", Result), "400": r("invalid or private_data"), "401": r("bad key"), "413": r("too large") } },
         get: { operationId: "getFind", parameters: [sourceId], responses: { "200": r("the stored find", { type: "object" }), "404": r("not found") } },
         delete: { operationId: "hideFind", parameters: [sourceId, { name: "at", in: "query", required: false, schema: dt }], responses: { "200": r("hidden", Result), "404": r("not found") } },
+      },
+      "/api/yotis/finds/{sourceId}/outreach": {
+        post: {
+          operationId: "recordOutreach",
+          description: "You messaged this find's seller on the owner's behalf, after the owner approved this item and you saw the message go out. Records channel + time only, and claims the find for YOTIS if nobody holds it (a roommate's claim is kept). Never marks it available.",
+          parameters: [sourceId],
+          requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/Outreach" } } } },
+          responses: {
+            "200": r("recorded (ok) or already recorded under this key (duplicate)", { type: "object", properties: { outcome: { type: "string", enum: ["ok", "duplicate"] }, source_id: { type: "string" }, claim: { type: "string", enum: ["yotis", "member", "free", "not_active"] } } }),
+            "400": r("invalid"),
+            "401": r("bad key"),
+            "403": r("yotis_revoked: the owner turned YOTIS off"),
+            "404": r("unknown or hidden find"),
+            "409": r("key_reused: this idempotency_key was used for another find"),
+          },
+        },
       },
       "/api/yotis/needs": {
         put: { operationId: "replaceNeeds", requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/Needs" } } } }, responses: { "200": r("replaced", { type: "object", properties: { outcome: { type: "string" }, count: { type: "integer" } } }), "400": r("invalid") } },

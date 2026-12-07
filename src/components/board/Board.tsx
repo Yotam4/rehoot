@@ -37,13 +37,15 @@ const EMPTY: Partial<Record<Tab, [string, string]>> = {
 
 /** The board list: tabs, chips, the date sort + dropdown filters, 3 view modes. Sits inside <BoardProvider>. */
 export function Board({ finds, capped }: { finds: BoardFind[]; capped: boolean }) {
-  const { me, needs, now } = useBoard();
+  const { me, members, needs, now } = useBoard();
   const [mode, setMode] = useStored<Mode>("mode", "cards", ["cards", "grid", "list"]);
   const [sort, setSort] = useStored<Sort>("sort", "newest", SORTS.map(([v]) => v));
   const [since, setSince] = useStored<Since>("since", "any", SINCES.map(([v]) => v));
   const [rest, setRest] = useState<Omit<View, "sort" | "since">>(DEFAULT_VIEW);
   const [archive, setArchive] = useState(false);
-  const view: View = { ...rest, sort, since };
+  // a person who left the board (revoked) drops out of the filter instead of emptying the list
+  const person = members.some((m) => m.id === rest.person) ? rest.person : "any";
+  const view: View = { ...rest, person, sort, since };
 
   const visible = applyView(finds, view, { me: me.id, needs, now, archive });
   const cnt = counts(finds, me.id);
@@ -108,7 +110,7 @@ export function Board({ finds, capped }: { finds: BoardFind[]; capped: boolean }
           ))}
         </div>
       )}
-      <FilterBar view={view} set={set} onClear={clear} filtered={archive ? archiveFiltered : filtered} />
+      <FilterBar view={view} set={set} onClear={clear} filtered={archive ? archiveFiltered : filtered} members={members} />
       <div className="bar">
         <span aria-live="polite">{visible.length} מציאות</span>
         <div className="modes" role="group" aria-label="תצוגה">

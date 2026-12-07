@@ -132,11 +132,13 @@ export function OwnerPanel({ me, members, devices, invites, events, appUrl, nowI
                 <div className="grow">
                   {m.display_name}
                   {m.is_owner ? " (מנהל)" : ""}
-                  <span>{devs.length === 1 ? "מכשיר אחד" : `${devs.length} מכשירים`}</span>
+                  <span>{m.is_agent ? "סוכן, בלי כניסה ללוח. ביטול גישה מכבה את רישום הפניות שלו." : devs.length === 1 ? "מכשיר אחד" : `${devs.length} מכשירים`}</span>
                 </div>
-                <button className="ghost" disabled={busy} onClick={() => invite(m)}>
-                  מכשיר חדש
-                </button>
+                {!m.is_agent && (
+                  <button className="ghost" disabled={busy} onClick={() => invite(m)}>
+                    מכשיר חדש
+                  </button>
+                )}
                 {m.id !== me.id && <ConfirmRow id={`m-${m.id}`} label="ביטול גישה" onYes={() => revoke("member", m.id)} />}
               </div>
               {m.id !== me.id &&

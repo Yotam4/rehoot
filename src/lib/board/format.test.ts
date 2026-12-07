@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, deadlineLabel, freshness, ilDaysBetween, priceLabel, when } from "./format";
+import { ago, deadlineLabel, freshness, ilDaysBetween, outreachLabel, priceLabel, when } from "./format";
 import { EMPTY_STATE, type BoardFind } from "./types";
 
 const now = new Date("2026-12-06T10:30:00+02:00");
@@ -32,7 +32,7 @@ describe("format", () => {
     expect(freshness(f(), [], now).text).toContain("לא אושר מול המוכר");
     const c = freshness(
       f({ state: { ...EMPTY_STATE, availability_confirmed_at: "2026-12-06T10:20:00+02:00", confirmed_by: "n" } }),
-      [{ id: "n", display_name: "נועה", is_owner: false }],
+      [{ id: "n", display_name: "נועה", is_owner: false, is_agent: false }],
       now,
     );
     expect(c).toEqual({ confirmed: true, by: "נועה", text: "היום 10:20" });
@@ -44,5 +44,18 @@ describe("format", () => {
     expect(deadlineLabel("2026-12-20", now)).toBe("עד 20.12");
     expect(deadlineLabel("2026-12-01", now)).toBe("הדדליין עבר");
     expect(deadlineLabel(null, now)).toBeNull();
+  });
+});
+
+describe("outreachLabel", () => {
+  const ms = [{ id: "y", display_name: "YOTIS", is_owner: false, is_agent: true }];
+  it("today, yesterday, older, in Israel time; never says 'available'", () => {
+    expect(outreachLabel({ member_id: "y", channel: "agora", sent_at: "2026-12-06T08:32:00Z" }, ms, now)).toBe("YOTIS פנה באגורה ב־10:32");
+    expect(outreachLabel({ member_id: "y", channel: "whatsapp", sent_at: "2026-12-05T16:05:00Z" }, ms, now)).toBe("YOTIS פנה בוואטסאפ אתמול ב־18:05");
+    expect(outreachLabel({ member_id: "y", channel: "yad2", sent_at: "2026-12-03T10:00:00Z" }, ms, now)).toBe("YOTIS פנה ביד2 ב־3.12");
+    expect(outreachLabel({ member_id: "y", channel: "other", sent_at: "2026-12-06T08:32:00Z" }, ms, now)).toBe("YOTIS פנה ב־10:32");
+    // 23:30 UTC on Dec 5 is 01:30 on Dec 6 in Israel: today, not yesterday
+    expect(outreachLabel({ member_id: "y", channel: "agora", sent_at: "2026-12-05T23:30:00Z" }, ms, now)).toBe("YOTIS פנה באגורה ב־01:30");
+    expect(outreachLabel({ member_id: "gone", channel: "agora", sent_at: "2026-12-06T08:32:00Z" }, ms, now)).toMatch(/^שותף לשעבר פנה/);
   });
 });

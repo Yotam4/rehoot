@@ -2,13 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { browserClient } from "@/lib/supabase/browser";
-import { ago, deadlineLabel, freshness, ils, priceLabel } from "@/lib/board/format";
+import { ago, deadlineLabel, freshness, ils, outreachLabel, priceLabel } from "@/lib/board/format";
 import { rpcMessage } from "@/lib/board/rpcErrors";
 import { useAwaitServer } from "@/lib/useAwaitServer";
 import { CAR_LABEL, CATEGORY_LABEL, type BoardFind } from "@/lib/board/types";
 import { ClaimControl } from "./ClaimControl";
 import { ListingLink, needFor, Photo } from "./bits";
-import { nameOf, useBoard } from "./context";
+import { memberOf, nameOf, useBoard } from "./context";
 import { UploadButton } from "./UploadButton";
 
 export function FindSheet({ find, onClose }: { find: BoardFind | null; onClose: () => void }) {
@@ -160,6 +160,13 @@ function SheetBody({ find, onClose }: { find: BoardFind; onClose: () => void }) 
               fr.text
             )}
           </p>
+          {find.outreach.length > 0 && (
+            <ul className="contacts" aria-label="פניות למוכר">
+              {find.outreach.map((o, k) => (
+                <li key={k}>{outreachLabel(o, members, now)}</li>
+              ))}
+            </ul>
+          )}
           <label className="check">
             <input
               type="checkbox"
@@ -284,9 +291,12 @@ function SheetBody({ find, onClose }: { find: BoardFind; onClose: () => void }) 
               <button aria-pressed={s.destination === "shared"} disabled={!can || busy} onClick={() => s.destination !== "shared" && act("set_destination", { p_destination: "shared" }, "נשמר: לדירה המשותפת")}>
                 לדירה המשותפת
               </button>
-              <button aria-pressed={s.destination === "room"} disabled={!can || busy} onClick={() => s.destination !== "room" && act("set_destination", { p_destination: "room" }, "נשמר: לחדר")}>
-                {mine ? "לחדר שלי" : `לחדר של ${nameOf(members, s.claimed_by)}`}
-              </button>
+              {/* YOTIS (an agent) has no room: its items can only go to the shared flat */}
+              {!memberOf(members, s.claimed_by)?.is_agent && (
+                <button aria-pressed={s.destination === "room"} disabled={!can || busy} onClick={() => s.destination !== "room" && act("set_destination", { p_destination: "room" }, "נשמר: לחדר")}>
+                  {mine ? "לחדר שלי" : `לחדר של ${nameOf(members, s.claimed_by)}`}
+                </button>
+              )}
             </div>
           </div>
         )}

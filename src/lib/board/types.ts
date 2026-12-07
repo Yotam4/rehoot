@@ -1,4 +1,4 @@
-import type { AREA, CAR_FIT, CATEGORY } from "@/lib/yotis/schema";
+import type { AREA, CAR_FIT, CATEGORY, OUTREACH_CHANNEL } from "@/lib/yotis/schema";
 
 export type Category = (typeof CATEGORY)[number];
 export type Area = (typeof AREA)[number];
@@ -47,9 +47,16 @@ export type BoardFind = {
   created_at: string;
   state: FindState;
   photos: { url: string; origin: "yotis" | "member_upload" }[];
+  /** Messages to the seller (YOTIS, on the owner's behalf), newest first. Channel + time only. */
+  outreach: Outreach[];
 };
 
-export type Member = { id: string; display_name: string; is_owner: boolean };
+export type OutreachChannel = (typeof OUTREACH_CHANNEL)[number];
+export type Outreach = { member_id: string; channel: OutreachChannel; sent_at: string };
+
+export type Member = { id: string; display_name: string; is_owner: boolean; is_agent: boolean };
+/** The one members select: every screen that lists people reads these columns. */
+export const MEMBER_COLS = "id, display_name, is_owner, is_agent";
 export type Need = { key: string; name: string; category: Category | null; status: string; target: number; owned: number };
 
 export const EMPTY_STATE: FindState = {
@@ -72,4 +79,5 @@ export const CATEGORY_LABEL: Record<Category, string> = {
 };
 export const AREA_LABEL: Record<Area, string> = { tel_aviv: "תל אביב", hod_hasharon: "הוד השרון", hadera: "חדרה", other: "אזור אחר" };
 export const CAR_LABEL: Record<CarFit, string> = { car: "נכנס לרכב", maybe: "אולי נכנס לרכב", van: "צריך טנדר" };
+export const CHANNEL_LABEL: Record<OutreachChannel, string> = { whatsapp: "בוואטסאפ", agora: "באגורה", yad2: "ביד2", facebook: "בפייסבוק", other: "" };
 export const CAR_SHORT: Record<CarFit, string> = { car: "רכב", maybe: "אולי ברכב", van: "טנדר" };

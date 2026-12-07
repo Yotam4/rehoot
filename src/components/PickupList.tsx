@@ -1,6 +1,7 @@
 "use client";
+import { useState } from "react";
 import { deadlineLabel } from "@/lib/board/format";
-import { groupForPickup } from "@/lib/board/filters";
+import { byPerson, groupForPickup } from "@/lib/board/filters";
 import { AREA_LABEL, CAR_SHORT, type BoardFind } from "@/lib/board/types";
 import { Avatar } from "@/components/Avatar";
 import { Photo } from "@/components/board/bits";
@@ -8,13 +9,30 @@ import { memberOf, nameOf, useBoard } from "@/components/board/context";
 
 export function PickupList({ finds }: { finds: BoardFind[] }) {
   const { members, now, open } = useBoard();
-  const groups = groupForPickup(finds);
+  const [picked, setPicked] = useState("any");
+  const all = groupForPickup(finds).flatMap((g) => g.finds);
+  // only people who hold or wrote about something here; a person who drops out resets the filter
+  const people = members.map((m) => ({ m, n: all.filter((f) => byPerson(f, m.id)).length })).filter((p) => p.n > 0);
+  const person = people.some((p) => p.m.id === picked) ? picked : "any";
+  const groups = groupForPickup(finds.filter((f) => byPerson(f, person)));
   return (
     <div className="pad">
       <h1 className="pagetitle">סבב איסוף</h1>
       <p className="meta" style={{ marginBottom: 18 }}>
         מציאות שמישהו כבר עליהן, לפי אזור. אפשר לאסוף כמה בנסיעה אחת.
       </p>
+      {people.length > 1 && (
+        <div className="chips" role="group" aria-label="סינון לפי מי על זה" style={{ paddingInline: 0, marginTop: -6 }}>
+          <button className="chip" aria-pressed={person === "any"} onClick={() => setPicked("any")}>
+            כולם · {all.length}
+          </button>
+          {people.map(({ m, n }) => (
+            <button key={m.id} className="chip" aria-pressed={person === m.id} onClick={() => setPicked(m.id)}>
+              {m.display_name} · {n}
+            </button>
+          ))}
+        </div>
+      )}
       {!groups.length && (
         <div className="empty">
           <strong>אין עדיין מה לאסוף</strong>

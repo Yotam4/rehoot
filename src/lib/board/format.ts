@@ -1,4 +1,4 @@
-import type { BoardFind, Member } from "./types";
+import { CHANNEL_LABEL, type BoardFind, type Member, type Outreach } from "./types";
 
 export const TZ = "Asia/Jerusalem";
 const rtf = new Intl.RelativeTimeFormat("he", { numeric: "auto" });
@@ -39,6 +39,15 @@ export function when(iso: string, now: Date): string {
   if (days === 0) return `היום ${hhmm(t)}`;
   if (days === 1) return `אתמול ${hhmm(t)}`;
   return new Intl.DateTimeFormat("he-IL", { timeZone: TZ, day: "numeric", month: "numeric" }).format(t);
+}
+
+/** "YOTIS פנה באגורה ב־10:32", "YOTIS פנה בוואטסאפ אתמול ב־18:05", "YOTIS פנה ב־3.12". */
+export function outreachLabel(o: Outreach, members: Member[], now: Date): string {
+  const t = new Date(o.sent_at);
+  const days = ilDaysBetween(t, now);
+  const at = days <= 0 ? `ב־${hhmm(t)}` : days === 1 ? `אתמול ב־${hhmm(t)}` : `ב־${new Intl.DateTimeFormat("he-IL", { timeZone: TZ, day: "numeric", month: "numeric" }).format(t)}`;
+  const who = members.find((m) => m.id === o.member_id)?.display_name ?? "שותף לשעבר";
+  return [who, "פנה", CHANNEL_LABEL[o.channel], at].filter(Boolean).join(" ");
 }
 
 export function priceLabel(p: number | null): string | null {

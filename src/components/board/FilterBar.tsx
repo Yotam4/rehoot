@@ -1,5 +1,5 @@
 "use client";
-import type { Area, Category } from "@/lib/board/types";
+import type { Area, Category, Member } from "@/lib/board/types";
 import { AREA_LABEL, CATEGORY_LABEL } from "@/lib/board/types";
 import type { PriceMax, ScoreMin, Since, Sort, View } from "@/lib/board/filters";
 
@@ -48,7 +48,8 @@ function Drop<T extends string>({ label, value, options, onChange, on }: { label
 }
 
 /** The relevance-date sort + the "when did it go up" window + the other dropdown filters. */
-export function FilterBar({ view, set, onClear, filtered }: { view: View; set: (p: Partial<View>) => void; onClear: () => void; filtered: boolean }) {
+export function FilterBar({ view, set, onClear, filtered, members }: { view: View; set: (p: Partial<View>) => void; onClear: () => void; filtered: boolean; members: Member[] }) {
+  const people: Opt<string> = [["any", "כל האנשים"], ...members.map((m) => [m.id, m.display_name] as const)];
   return (
     <div className="drops" role="group" aria-label="מיון וסינון">
       <Drop label="מיון" value={view.sort} options={SORTS} onChange={(sort) => set({ sort })} on={false} />
@@ -56,6 +57,7 @@ export function FilterBar({ view, set, onClear, filtered }: { view: View; set: (
       <Drop label="קטגוריה" value={view.category} options={CATS} onChange={(category) => set({ category })} on={view.category !== "any"} />
       <Drop label="אזור" value={view.area} options={AREAS} onChange={(area) => set({ area })} on={view.area !== "any"} />
       <Drop label="מחיר" value={view.priceMax} options={PRICES} onChange={(priceMax) => set({ priceMax })} on={view.priceMax !== "any"} />
+      <Drop label="מי על זה או פנה למוכר" value={view.person} options={people} onChange={(person) => set({ person })} on={view.person !== "any"} />
       <Drop label="ציון" value={view.scoreMin} options={SCORES} onChange={(scoreMin) => set({ scoreMin })} on={view.scoreMin !== "any"} />
       {filtered && (
         <button type="button" className="clear" onClick={onClear}>

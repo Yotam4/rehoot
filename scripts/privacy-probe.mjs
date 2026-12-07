@@ -13,7 +13,7 @@ const check = (name, ok, extra = "") => {
   console.log(`${ok ? "PASS" : "LEAK"} ${name}${extra ? ` (${extra})` : ""}`);
   if (!ok) fails++;
 };
-const TABLES = ["members", "devices", "invites", "finds", "find_photos", "find_state", "needs", "yotis_events", "board_pulse"];
+const TABLES = ["members", "devices", "invites", "finds", "find_photos", "find_state", "find_outreach", "needs", "yotis_events", "board_pulse"];
 const opts = { auth: { persistSession: false } };
 
 const visitor = createClient(sbUrl, anonKey, opts);

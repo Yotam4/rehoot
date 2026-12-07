@@ -97,3 +97,17 @@ export function describeIssue(error: z.ZodError): { field: string; reason: strin
   const field = (issue?.path ?? []).map(String).filter((p) => /^\d+$/.test(p) || SAFE_KEY.test(p)).join(".") || "?";
   return { field, reason: `invalid:${field}`, message: issue?.code ?? "invalid" };
 }
+
+export const OUTREACH_CHANNEL = ["whatsapp", "agora", "yad2", "facebook", "other"] as const;
+/**
+ * YOTIS messaged a seller on the owner's behalf. Only the channel and the time: no message text,
+ * seller name, phone or chat link has a field here, so .strict() refuses all of them.
+ */
+export const OutreachInput = z
+  .object({
+    channel: z.enum(OUTREACH_CHANNEL),
+    sent_at: At,
+    idempotency_key: z.string().regex(/^[A-Za-z0-9._:-]{8,80}$/),
+  })
+  .strict();
+export type OutreachInput = z.infer<typeof OutreachInput>;

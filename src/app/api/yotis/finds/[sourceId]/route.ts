@@ -1,25 +1,10 @@
-import { isYotis } from "@/lib/yotis/auth";
 import { logEvent } from "@/lib/yotis/events";
 import { json, readJson } from "@/lib/yotis/http";
 import { importPhotos } from "@/lib/yotis/photos";
 import { findPii } from "@/lib/yotis/piiGuard";
-import { At, FindInput, SourceId, describeIssue } from "@/lib/yotis/schema";
+import { At, FindInput, describeIssue } from "@/lib/yotis/schema";
+import { guardFind as guard, type FindCtx as Ctx } from "@/lib/yotis/guard";
 import { adminClient } from "@/lib/supabase/admin";
-
-type Ctx = { params: Promise<{ sourceId: string }> };
-
-async function guard(req: Request, ctx: Ctx, endpoint: string): Promise<{ id: string } | Response> {
-  if (!isYotis(req)) {
-    await logEvent(endpoint, null, "rejected", "bad_key");
-    return json({ error: "unauthorized" }, 401);
-  }
-  const id = SourceId.safeParse((await ctx.params).sourceId);
-  if (!id.success) {
-    await logEvent(endpoint, null, "rejected", "bad_source_id");
-    return json({ error: "invalid", field: "source_id" }, 400);
-  }
-  return { id: id.data };
-}
 
 export async function PUT(req: Request, ctx: Ctx) {
   const g = await guard(req, ctx, "PUT /finds");

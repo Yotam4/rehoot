@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { BottomNav } from "@/components/BottomNav";
 import { OwnerPanel, type Device, type PendingInvite, type YotisEvent } from "@/components/OwnerPanel";
 import { PrivateNotice } from "@/components/PrivateNotice";
-import type { Member } from "@/lib/board/types";
+import { MEMBER_COLS, type Member } from "@/lib/board/types";
 import { currentMember } from "@/lib/session";
 import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 
@@ -23,7 +23,7 @@ async function Owner() {
   if (!me.member.is_owner) return <PrivateNotice ownerOnly />;
   const nowIso = new Date().toISOString();
   const [m, d, i, e] = await Promise.all([
-    me.sb.from("members").select("id, display_name, is_owner").is("revoked_at", null).order("created_at"),
+    me.sb.from("members").select(MEMBER_COLS).is("revoked_at", null).order("created_at"),
     me.sb.from("devices").select("auth_user_id, member_id, created_at, revoked_at"),
     me.sb.from("invites").select("id, member_id, expires_at").is("used_at", null).is("revoked_at", null).gt("expires_at", nowIso).order("created_at", { ascending: false }),
     me.sb.from("yotis_events").select("id, at, endpoint, source_id, outcome, reason").order("id", { ascending: false }).limit(100),
