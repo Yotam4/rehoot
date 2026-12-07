@@ -1,4 +1,4 @@
-import { AREA, CAR_FIT, CATEGORY, MAX_PHOTOS, NEED_STATUS } from "@/lib/yotis/schema";
+import { AREA, CAR_FIT, CATEGORY, NEED_CATEGORY, MAX_PHOTOS, NEED_STATUS } from "@/lib/yotis/schema";
 
 // OpenAPI 3.1 for YOTIS (e.g. a ChatGPT Action). Built from the same enums as the schema. No data; reads req.url so it renders per request.
 
@@ -70,7 +70,7 @@ const Needs = {
         properties: {
           key: str(60),
           name: str(60),
-          category: nul({ type: "string", enum: CATEGORY }),
+          category: nul({ type: "string", enum: NEED_CATEGORY }),
           status: { type: "string", enum: NEED_STATUS },
           target: { ...int(0), default: 1 },
           owned: { ...int(0), default: 0 },
