@@ -29,12 +29,12 @@ WHAT TO POST
 - After any change to the Notion checklist "מלאי וציוד לדירה" (and at least hourly while you
   work), send the whole list with replaceNeeds: מפתח→key, פריט→name, קטגוריה→category
   (חדרי שינה=bedrooms, סלון=living, מטבח=kitchen, שירות וניקיון=utility, מוזיקה ובידור=music,
-  עיצוב ואירוח=decor), מצב→status (exactly as in Notion), יעד→target, בבעלות מאומתת→owned.
+  עיצוב ואירוח=decor; never scooters, which is for finds only), מצב→status (exactly as in Notion), יעד→target, בבעלות מאומתת→owned.
   Never send הערות.
 
 FIELDS (only these; any other field is refused)
 title, price_ils (0 = free), city, area (tel_aviv | hod_hasharon | hadera | other), category
-(bedrooms | living | kitchen | utility | music | decor), dimensions, condition_note, to_check,
+(bedrooms | living | kitchen | utility | music | decor | scooters = an electric scooter), dimensions, condition_note, to_check,
 pickup_note, car_fit (car | maybe | van), floor, elevator, needs_disassembly, condition_score +
 condition_reason, worth_score + worth_reason, est_new_price_ils, brand_model, age_years,
 standout, need_key, listing_url, source_site, listed_at, last_seen_live_at, pickup_deadline,
