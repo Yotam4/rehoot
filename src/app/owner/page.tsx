@@ -6,10 +6,11 @@ import { OwnerPanel, type Device, type PendingInvite, type YotisEvent } from "@/
 import { PrivateNotice } from "@/components/PrivateNotice";
 import type { Member } from "@/lib/board/types";
 import { currentMember } from "@/lib/session";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 
 export default function OwnerPage() {
   return (
-    <Suspense fallback={<main className="app" aria-busy="true" />}>
+    <Suspense fallback={<ScreenSkeleton label="טוען את הניהול" />}>
       <Owner />
     </Suspense>
   );

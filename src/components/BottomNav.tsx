@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
 const NAV = [
@@ -8,11 +9,20 @@ const NAV = [
   { href: "/owner", label: "ניהול", icon: <><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>, ownerOnly: true },
 ];
 
-export function BottomNav({ isOwner }: { isOwner: boolean }) {
+// The last answer a loaded screen gave. A loading shell has no data, so it reuses it and the owner's
+// tab doesn't vanish and come back on every tap. Lives only in this tab's memory: a fresh load starts
+// from false, which is also what the server renders, so hydration matches.
+let lastIsOwner = false;
+
+export function BottomNav({ isOwner }: { isOwner?: boolean }) {
   const path = usePathname();
+  useEffect(() => {
+    if (isOwner !== undefined) lastIsOwner = isOwner;
+  }, [isOwner]);
+  const owner = isOwner ?? lastIsOwner;
   return (
     <nav className="nav" aria-label="ניווט" data-behind-sheet="">
-      {NAV.filter((n) => !n.ownerOnly || isOwner).map((n) => (
+      {NAV.filter((n) => !n.ownerOnly || owner).map((n) => (
         <Link key={n.href} href={n.href} aria-current={path === n.href ? "page" : undefined}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
             {n.icon}

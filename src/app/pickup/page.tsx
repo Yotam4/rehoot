@@ -6,10 +6,12 @@ import { PickupList } from "@/components/PickupList";
 import { PrivateNotice } from "@/components/PrivateNotice";
 import { loadBoard } from "@/lib/board/load";
 import { currentMember } from "@/lib/session";
+import { sessionClient } from "@/lib/supabase/server";
+import { ScreenSkeleton } from "@/components/ScreenSkeleton";
 
 export default function PickupPage() {
   return (
-    <Suspense fallback={<main className="app" aria-busy="true" />}>
+    <Suspense fallback={<ScreenSkeleton label="טוען את סבב האיסוף" />}>
       <Pickup />
     </Suspense>
   );
@@ -17,9 +19,13 @@ export default function PickupPage() {
 
 async function Pickup() {
   await connection();
-  const me = await currentMember();
+  // The gate and the board in one parallel round trip. A visitor without a session reads as `anon`,
+  // which has no grant on finds, so the board read fails for them: only a member's failure is real.
+  const sb = await sessionClient();
+  const [me, board] = await Promise.all([currentMember(sb), loadBoard(sb).then((d) => ({ d }), (e: unknown) => ({ e }))]);
   if (!me) return <PrivateNotice />;
-  const data = await loadBoard(me.sb);
+  if ("e" in board) throw board.e;
+  const data = board.d;
   return (
     <>
       <main className="app">
