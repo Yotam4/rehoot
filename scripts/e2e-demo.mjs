@@ -203,6 +203,7 @@ const waHref = await sofa.locator(".cta.wa").getAttribute("href");
 check("card: WhatsApp opens the seller's chat with the draft", waHref === `https://wa.me/972541234567?text=${encodeURIComponent(draft)}`, waHref ?? "none");
 check("card: square call button dials the number", (await sofa.getByRole("link", { name: "חיוג למוכר" }).getAttribute("href")) === "tel:+972541234567");
 const wazeHref = `https://waze.com/ul?q=${encodeURIComponent("רחוב הרצל 12, רחובות (דוגמה)")}&navigate=yes`;
+check("a real address is highlighted (solid), a city-only one is not", (await sofa.getByRole("link", { name: "ניווט לאיסוף בוויז" }).getAttribute("class")).includes("exact") && !(await N.locator(".cardx", { hasText: "מנורת עמידה" }).locator(".contactbar a[aria-label*='ניווט']").getAttribute("class")).includes("exact"));
 check("card: square navigate button opens Waze to the address", (await sofa.getByRole("link", { name: "ניווט לאיסוף בוויז" }).getAttribute("href")) === wazeHref);
 check("no address: the navigate icon goes to the city and says so", (await N.locator(".cardx", { hasText: "מנורת עמידה" }).getByRole("link", { name: /ניווט בוויז להוד השרון \(אין כתובת מדויקת\)/ }).getAttribute("href")) === `https://waze.com/ul?q=${encodeURIComponent("הוד השרון")}&navigate=yes`);
 {
@@ -242,7 +243,7 @@ await Y.locator(".chip", { hasText: "כולם" }).click();
 await Y.waitForTimeout(200);
 const sofaChat = Y.locator(".prow", { hasText: "ספת שלושה" }).locator("a.cta.wa");
 check("pickup: WhatsApp chat link to the seller, no draft", (await sofaChat.getAttribute("href")) === "https://wa.me/972541234567");
-check("pickup: navigate to the address", (await Y.locator(".prow", { hasText: "ספת שלושה" }).locator("a.cta.sq:not(.wa)").getAttribute("href")) === wazeHref);
+check("pickup: navigate to the address", (await Y.locator(".prow", { hasText: "ספת שלושה" }).locator("a.cta.sq.exact").getAttribute("href")) === wazeHref);
 check("pickup: no number → no chat link", (await Y.locator(".prow", { hasText: "מנורת עמידה" }).locator("a.cta.wa").count()) === 0);
 // route mode: hold = stop 1, taps add 2, 3; Google Maps link in that order
 const holdRow = async (text) => {

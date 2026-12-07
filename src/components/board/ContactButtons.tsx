@@ -50,10 +50,10 @@ export function ContactButtons({ find, compact = false }: { find: BoardFind; com
         </a>
       )}
       {nav && (
-        // on a card it is always a square icon, like the call button beside WhatsApp
-        <a className={`cta${compact ? " sq" : ""}`} href={nav} target="_blank" rel="noopener noreferrer" onClick={stop} aria-label={exact ? "ניווט לאיסוף בוויז" : `ניווט בוויז ל${find.city} (אין כתובת מדויקת)`} title={exact ? "ניווט לכתובת האיסוף" : `ניווט ל${find.city}, אין כתובת מדויקת`}>
+        // on a card it is always a square icon, like the call button beside WhatsApp; solid blue = a real address
+        <a className={`cta${compact ? " sq" : ""}${exact ? " exact" : ""}`} href={nav} target="_blank" rel="noopener noreferrer" onClick={stop} aria-label={exact ? "ניווט לאיסוף בוויז" : `ניווט בוויז ל${find.city} (אין כתובת מדויקת)`} title={exact ? "ניווט לכתובת האיסוף" : `ניווט ל${find.city}, אין כתובת מדויקת`}>
           <NavIcon />
-          {compact ? null : exact ? "ניווט" : `ניווט ל${find.city}`}
+          {compact ? null : exact ? "ניווט לכתובת" : `ניווט ל${find.city}`}
         </a>
       )}
     </div>

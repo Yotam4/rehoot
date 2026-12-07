@@ -215,3 +215,5 @@ dt{color:var(--mut)}dd{margin:0}
 .routebar .meta{margin:0 0 8px}
 .routebar .claim{flex:1;justify-content:center;text-decoration:none}
 @media (prefers-reduced-motion:reduce){.row.hold{transition:filter 0s linear .13s}.row.hold[data-holding]{transform:none}}
+/* navigate: solid blue only when YOTIS sent a real pickup address; outline = city only */
+.cta.exact{background:light-dark(#0b57d0,#8ab4f8);border-color:transparent;color:light-dark(#ffffff,#062e6f)}

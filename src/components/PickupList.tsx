@@ -105,7 +105,7 @@ function Pickup({ finds }: { finds: BoardFind[] }) {
                     </a>
                   )}
                   {!routing && nav && (
-                    <a className="cta sq" href={nav} target="_blank" rel="noopener noreferrer" aria-label={`ניווט לאיסוף בוויז: ${f.title}`}>
+                    <a className={`cta sq${f.contact?.address ? " exact" : ""}`} href={nav} target="_blank" rel="noopener noreferrer" aria-label={f.contact?.address ? `ניווט לכתובת האיסוף בוויז: ${f.title}` : `ניווט בוויז ל${f.city} (אין כתובת מדויקת): ${f.title}`}>
                       <NavIcon />
                     </a>
                   )}
