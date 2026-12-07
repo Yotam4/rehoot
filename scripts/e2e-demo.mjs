@@ -32,6 +32,7 @@ await admin.from("finds").delete().like("source_id", "e2e-%");
 await admin.from("finds").delete().like("source_id", "dbg-%");
 await admin.from("find_outreach").delete().neq("source_id", "");
 await admin.from("find_contacts").delete().neq("source_id", "");
+await admin.from("find_hides").delete().neq("source_id", "");
 await admin.from("find_state").delete().neq("source_id", "");
 await admin.from("invites").delete().neq("id", "00000000-0000-0000-0000-000000000000");
 await admin.from("shared_links").delete().neq("token", "");
@@ -192,6 +193,26 @@ await N.getByRole("button", { name: "ניקוי" }).click();
 await N.waitForTimeout(300);
 check("clear resets the person filter", (await N.locator(".cardx").count()) > 1);
 
+// 9d. ✕ remove: asks "only for me" or "for everyone"
+{
+  const washer = () => N.locator(".cardx", { hasText: "מכונת כביסה" });
+  await washer().getByRole("button", { name: /הסרת/ }).click();
+  await N.locator("dialog.confirm[open]").waitFor();
+  await shot(N, "06e-remove-dialog");
+  await N.locator("dialog.confirm[open]").getByRole("button", { name: /רק אצלי/ }).click();
+  await N.waitForTimeout(1500);
+  const hides = (await admin.from("find_hides").select("source_id")).data;
+  check("remove only for me: gone from my board, still active for everyone", (await washer().count()) === 0 && hides.length === 1 && hides[0].source_id === "sample-washer" && (await admin.from("find_state").select("status").eq("source_id", "sample-washer").maybeSingle()).data?.status !== "not_relevant");
+  const micro = () => N.locator(".cardx", { hasText: "מיקרוגל LG" });
+  await micro().getByRole("button", { name: /הסרת/ }).click();
+  await N.locator("dialog.confirm[open]").getByRole("button", { name: /לכולם/ }).click();
+  await N.waitForTimeout(1500);
+  check("remove for everyone: not relevant, in everyone's archive", (await micro().count()) === 0 && (await admin.from("find_state").select("status").eq("source_id", "sample-microwave").single()).data.status === "not_relevant");
+  // put both back for the rest of the run
+  await admin.from("find_hides").delete().neq("source_id", "");
+  await admin.from("find_state").update({ status: "active" }).eq("source_id", "sample-microwave");
+}
+
 // 9c. seller contact: WhatsApp with YOTIS's draft + call; either part may be missing
 const contact = (id, body) => fetch(`${BASE}/api/yotis/finds/${id}/contact`, { method: "PUT", headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
 const draft = "היי, ראיתי את הספה באגורה. היא עדיין זמינה? אפשר לאסוף השבוע.";
@@ -215,7 +236,10 @@ check("no address: the navigate icon goes to the city and says so", (await N.loc
 check("the address is never shown as text", !(await N.locator("body").innerText()).includes("הרצל"));
 check("the number is never shown as text", !(await N.locator("body").innerText()).match(/054.?123.?4567|972541234567/));
 const lamp = N.locator(".cardx", { hasText: "מנורת עמידה" });
-check("no number: WhatsApp opens with the draft only, no call button", (await lamp.locator(".cta.wa", { hasText: "פתיחת ההודעה בוואטסאפ" }).count()) === 1 && (await lamp.getByRole("link", { name: "חיוג למוכר" }).count()) === 0);
+check("no number: a copy-the-message button instead of WhatsApp, no call button", (await lamp.getByRole("button", { name: "העתקת ההודעה" }).count()) === 1 && (await lamp.locator("a.cta.wa").count()) === 0 && (await lamp.getByRole("link", { name: "חיוג למוכר" }).count()) === 0);
+await N.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+await lamp.getByRole("button", { name: "העתקת ההודעה" }).click();
+check("copy puts YOTIS's draft on the clipboard", (await N.evaluate(() => navigator.clipboard.readText())) === "היי, המנורה עוד אצלך?");
 await sofa.screenshot({ path: `${OUT}/06c-contact-card.png` });
 await lamp.screenshot({ path: `${OUT}/06c-contact-card-no-number.png` });
 await sofa.locator(".body").click();

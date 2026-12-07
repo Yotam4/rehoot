@@ -31,6 +31,9 @@ export function openNeedKeys(needs: Need[]): Set<string> {
   return new Set(needs.filter((n) => (n.status === "נדרש" || n.status === "אופציונלי") && n.owned < n.target).map((n) => n.key));
 }
 
+/** On this member's board: active, and not hidden by them ("remove only for me"). The archive is the rest. */
+export const onMyBoard = (f: BoardFind) => f.state.status === "active" && !f.hidden_by_me;
+
 const byTab = (f: BoardFind, tab: Tab, me: string) => {
   const c = f.state.claimed_by;
   if (tab === "free") return !c;
@@ -40,7 +43,7 @@ const byTab = (f: BoardFind, tab: Tab, me: string) => {
 };
 
 export function counts(finds: BoardFind[], me: string): Record<Tab, number> {
-  const a = finds.filter((f) => f.state.status === "active");
+  const a = finds.filter(onMyBoard);
   return { all: a.length, free: a.filter((f) => byTab(f, "free", me)).length, mine: a.filter((f) => byTab(f, "mine", me)).length, others: a.filter((f) => byTab(f, "others", me)).length };
 }
 
@@ -58,7 +61,7 @@ export function applyView(finds: BoardFind[], v: View, ctx: { me: string; needs:
   const open = openNeedKeys(ctx.needs);
   const q = norm(v.q.trim());
   const out = finds.filter((f) => {
-    if (ctx.archive ? f.state.status === "active" : f.state.status !== "active") return false;
+    if (!!ctx.archive === onMyBoard(f)) return false;
     if (!ctx.archive && !byTab(f, v.tab, ctx.me)) return false;
     // chips aren't shown in the archive, so they don't filter it (else "הארכיון ריק" lies)
     for (const c of ctx.archive ? [] : v.chips) {
@@ -97,7 +100,7 @@ export type PickupGroup = { area: Area; finds: BoardFind[]; vanCount: number; ea
 /** Claimed, active finds grouped by area (then city), earliest deadline first, then bigger groups. */
 export function groupForPickup(finds: BoardFind[]): PickupGroup[] {
   const by = new Map<Area, BoardFind[]>();
-  for (const f of finds) if (f.state.status === "active" && f.state.claimed_by) by.set(f.area, [...(by.get(f.area) ?? []), f]);
+  for (const f of finds) if (onMyBoard(f) && f.state.claimed_by) by.set(f.area, [...(by.get(f.area) ?? []), f]);
   const groups = [...by].map(([area, list]) => {
     const sorted = [...list].sort((a, b) => (a.city ?? "").localeCompare(b.city ?? "", "he") || (a.pickup_deadline ?? "9999").localeCompare(b.pickup_deadline ?? "9999"));
     const dls = list.map((f) => f.pickup_deadline).filter((d): d is string => !!d).sort();

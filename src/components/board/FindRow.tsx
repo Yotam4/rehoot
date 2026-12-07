@@ -4,6 +4,7 @@ import { CAR_SHORT, type BoardFind } from "@/lib/board/types";
 import { ClaimControl } from "./ClaimControl";
 import { needFor, Photo } from "./bits";
 import { useBoard } from "./context";
+import { RemoveButton } from "./RemoveButton";
 
 export function FindRow({ find }: { find: BoardFind }) {
   const { needs, now, open, view } = useBoard();
@@ -43,6 +44,7 @@ export function FindRow({ find }: { find: BoardFind }) {
         </div>
       </div>
       {find.state.status === "active" && <ClaimControl find={find} />}
+      <RemoveButton find={find} />
     </div>
   );
 }

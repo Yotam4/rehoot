@@ -13,6 +13,8 @@ export function rpcMessage(e: { message?: string; details?: string } | null | un
       return "קודם צריך שמישהו יהיה על זה";
     case "not_member":
       return "החיבור שלך ללוח בוטל";
+    case "held_by_other":
+      return e.details ? `${e.details} על זה, אז רק ${e.details} או המנהל יכולים להסיר לכולם` : "מישהו על זה, אז רק הוא או המנהל יכולים להסיר לכולם";
     case "member_invalid":
       return "השותף הזה כבר לא בלוח";
     default:

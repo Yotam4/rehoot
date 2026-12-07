@@ -6,6 +6,7 @@ import { ContactButtons } from "./ContactButtons";
 import { Badges, ListingLink, needFor, Photo, Price } from "./bits";
 import { nameOf, useBoard } from "./context";
 import { UploadButton } from "./UploadButton";
+import { RemoveButton } from "./RemoveButton";
 
 export function FindCard({ find }: { find: BoardFind }) {
   const { members, needs, now, open, view } = useBoard();
@@ -45,7 +46,9 @@ export function FindCard({ find }: { find: BoardFind }) {
           )}
         </div>
         <div className="fresh">
-          {active ? (
+          {find.hidden_by_me ? (
+            "הוסר רק אצלך · אפשר להחזיר מהפרטים"
+          ) : active ? (
             fr.confirmed ? (
               <>
                 <span className="ok">אושר זמין ע״י {fr.by}</span> · {fr.text}
@@ -64,6 +67,7 @@ export function FindCard({ find }: { find: BoardFind }) {
         <div className="foot">
           <ClaimControl find={find} />
           <ListingLink find={find} />
+          <RemoveButton find={find} />
         </div>
       )}
     </article>

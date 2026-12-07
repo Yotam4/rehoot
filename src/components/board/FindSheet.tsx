@@ -6,6 +6,7 @@ import { ago, deadlineLabel, freshness, ils, outreachLabel, priceLabel, when } f
 import { rpcMessage } from "@/lib/board/rpcErrors";
 import { useAwaitServer } from "@/lib/useAwaitServer";
 import { CAR_LABEL, CATEGORY_LABEL, type BoardFind } from "@/lib/board/types";
+import { RemoveButton } from "./RemoveButton";
 import { ClaimControl } from "./ClaimControl";
 import { ListingLink, needFor, Photo } from "./bits";
 import { memberOf, nameOf, useBoard } from "./context";
@@ -27,7 +28,8 @@ export function FindSheet({ find, onClose }: { find: BoardFind | null; onClose: 
     const behind = [...document.querySelectorAll<HTMLElement>("[data-behind-sheet]")];
     behind.forEach((el) => el.setAttribute("inert", ""));
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector(".viewer.on")) onClose();
+      // Escape closes the photo viewer or the remove dialog first, not the sheet under them
+      if (e.key === "Escape" && !document.querySelector(".viewer.on, dialog[open]")) onClose();
     };
     document.addEventListener("keydown", onKey);
     return () => {
@@ -157,7 +159,7 @@ function SheetBody({ find, onClose }: { find: BoardFind; onClose: () => void }) 
               </>
             )}
             <ContactButtons find={find} />
-            {find.contact && !find.contact.phone && find.contact.wa_message && <p className="note">יותיס לא מצא מספר. הוואטסאפ ייפתח עם ההודעה ותבחרו למי לשלוח.</p>}
+            {find.contact && !find.contact.phone && find.contact.wa_message && <p className="note">יותיס לא מצא מספר. העתיקו את ההודעה והדביקו אותה בצ׳אט עם המוכר.</p>}
             <p className="note">
               {find.contact?.address ? "הניווט נפתח ב־Google Maps עם הכתובת שיותיס מצא. כדאי לוודא אותה מול המוכר." : `אין עדיין כתובת מדויקת, אז הניווט מוביל ל${find.city}. כשיותיס ימצא כתובת, הכפתור יוביל אליה.`}
             </p>
@@ -335,6 +337,22 @@ function SheetBody({ find, onClose }: { find: BoardFind; onClose: () => void }) 
             </div>
             {!mine && <p className="note">בתור מנהל אפשר לתקן גם תפיסה של מישהו אחר.</p>}
           </div>
+        )}
+
+        {find.hidden_by_me && active ? (
+          <div className="sec">
+            <h4>הוסר אצלך</h4>
+            <p className="note" style={{ marginTop: 0 }}>הסרת את זה רק מהלוח שלך. השותפים עדיין רואים אותו.</p>
+            <button className="ghost" disabled={busy} onClick={() => act("unhide_find_for_me", {}, "חזר ללוח שלך", true)}>
+              החזרה ללוח שלי
+            </button>
+          </div>
+        ) : (
+          active && (
+            <div className="sec">
+              <RemoveButton find={find} label onDone={onClose} />
+            </div>
+          )
         )}
 
         {me.is_owner && (

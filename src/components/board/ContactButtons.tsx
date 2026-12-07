@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 import { navHref, telHref, whatsappHref } from "@/lib/board/contact";
 import type { BoardFind } from "@/lib/board/types";
 
@@ -10,6 +11,13 @@ export const WaIcon = () => (
 const PhoneIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" />
+  </svg>
+);
+
+const CopyIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="9" y="9" width="12" height="12" rx="2" />
+    <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
   </svg>
 );
 
@@ -34,12 +42,29 @@ export function ContactButtons({ find, compact = false }: { find: BoardFind; com
   const exact = !!c?.address;
   if (!wa && !tel && !nav) return null;
   const stop = (e: React.MouseEvent) => e.stopPropagation();
+  // no number: WhatsApp can't open a chat, so offer the draft to copy and paste into one
+  const copyOnly = !!c && !c.phone && !!c.wa_message;
+  async function copy(e: React.MouseEvent) {
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(c!.wa_message!);
+      toast("ההודעה הועתקה. הדביקו אותה בצ׳אט עם המוכר.");
+    } catch {
+      toast("לא הצלחנו להעתיק. אפשר לסמן את ההודעה בפרטים ולהעתיק ידנית.");
+    }
+  }
   return (
     <div className="contactbar" role="group" aria-label="יצירת קשר עם המוכר">
-      {wa && (
+      {copyOnly && (
+        <button type="button" className="cta wa" onClick={copy}>
+          <CopyIcon />
+          העתקת ההודעה
+        </button>
+      )}
+      {wa && !copyOnly && (
         <a className="cta wa" href={wa} target="_blank" rel="noopener noreferrer" onClick={stop}>
           <WaIcon />
-          {c?.phone ? "וואטסאפ למוכר" : "פתיחת ההודעה בוואטסאפ"}
+          וואטסאפ למוכר
         </a>
       )}
       {tel && (

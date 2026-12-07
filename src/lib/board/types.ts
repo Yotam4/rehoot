@@ -51,6 +51,8 @@ export type BoardFind = {
   outreach: Outreach[];
   /** The seller's number, YOTIS's WhatsApp draft and/or the pickup address (any may be missing), or null. */
   contact: Contact | null;
+  /** This member removed it "only for me" (find_hides): off their board, in their archive. */
+  hidden_by_me: boolean;
 };
 
 export type Contact = { phone: string | null; wa_message: string | null; address: string | null; expires_at: string };
