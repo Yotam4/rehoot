@@ -17,6 +17,7 @@ describe("FindInput", () => {
   it("accepts the electric scooter category without changing needs", () => {
     expect(FindInput.parse({ ...base, category: "scooters" }).category).toBe("scooters");
     expect(NeedsInput.parse({ needs: [{ key: "bed", name: "מיטה", status: "נדרש" }] }).needs[0].category).toBeUndefined();
+    expect(NeedsInput.safeParse({ needs: [{ key: "scooter", name: "קורקינט", category: "scooters", status: "אופציונלי" }] }).success).toBe(false);
   });
   it("refuses an unknown key, naming it", () => {
     const r = FindInput.safeParse({ ...base, address: "x" });
