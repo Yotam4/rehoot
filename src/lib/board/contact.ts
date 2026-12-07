@@ -1,4 +1,4 @@
-import { stopOf } from "./route";
+import { mapsRouteHref, stopOf } from "./route";
 import type { BoardFind, Contact } from "./types";
 
 // The board never sends anything: these links open the member's own WhatsApp / dialer.
@@ -15,8 +15,8 @@ export const chatHref = (c: Contact | null): string | null => (c?.phone ? `https
 
 export const telHref = (c: Contact): string | null => (c.phone ? `tel:${c.phone}` : null);
 
-/** Waze, driving to the pickup address, else to the item's city (Waze searches the text). */
+/** Google Maps, driving from here to the pickup address, else to the item's city (a one-stop route). */
 export function navHref(f: Pick<BoardFind, "city" | "contact">): string | null {
   const s = stopOf(f);
-  return s ? `https://waze.com/ul?q=${encodeURIComponent(s.query)}&navigate=yes` : null;
+  return s ? mapsRouteHref([s]) : null;
 }

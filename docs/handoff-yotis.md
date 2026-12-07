@@ -157,7 +157,7 @@ POST /api/yotis/finds/agora-7731045/outreach
 
 Give the roommates one-tap contact: the board shows a green **וואטסאפ למוכר** button that opens
 WhatsApp to the seller with your draft already typed (they edit and press send themselves), and a
-call button, and a **ניווט** button that opens Waze to the pickup address. The board itself sends nothing.
+call button, and a **ניווט** button that opens Google Maps to the pickup address. The board itself sends nothing.
 
 Send it with the find (one call):
 
@@ -170,7 +170,7 @@ or on its own: `PUT /api/yotis/finds/{sourceId}/contact` with the same object.
 - `address` (3–160 chars, optional): the pickup address as plain text, e.g. `"רחוב הרצל 12, רחובות"`.
   Send it only when the seller or the listing gave it (never guess). It drives the navigate button
   and is never shown as text. No phone, link or email inside; a maps URL is refused
-  (`400 invalid, field contact.address`): send the words, Waze searches them. Every PUT of `contact`
+  (`400 invalid, field contact.address`): send the words, Google Maps searches them. Every PUT of `contact`
   replaces all three fields, so resend the phone and draft when you add the address.
 - **Every part is optional.** No number found → send only `whatsapp_message` (WhatsApp opens with
   the text and the roommate picks the chat; no call button). No draft → only `phone`. Neither →

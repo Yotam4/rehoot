@@ -87,7 +87,7 @@ const Contact = {
   properties: {
     phone: { type: ["string", "null"], maxLength: 30, description: "Israeli number in any usual form, e.g. 054-1234567 or +972541234567. The only field where a phone is accepted." },
     whatsapp_message: { type: ["string", "null"], minLength: 1, maxLength: 600, description: "Ready Hebrew message the roommate sends from their own WhatsApp. No phone, link, address or email inside." },
-    address: { type: ["string", "null"], minLength: 3, maxLength: 160, description: "Pickup address as plain text (street, number, city) for the roommates' navigate button (Waze). The only field where a street address is accepted. No phone, link or email inside. Send it only when the seller or listing gave it." },
+    address: { type: ["string", "null"], minLength: 3, maxLength: 160, description: "Pickup address as plain text (street, number, city) for the roommates' navigate button (Google Maps). The only field where a street address is accepted. No phone, link or email inside. Send it only when the seller or listing gave it." },
   },
 };
 

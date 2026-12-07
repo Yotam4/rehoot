@@ -21,12 +21,15 @@ describe("contact links", () => {
     expect(chatHref(null)).toBeNull();
   });
   it("nothing at all: no links", () => expect(whatsappHref(c(null, null))).toBeNull());
-  it("navigate: Waze to the address, else to the city; nothing without either", () => {
-    expect(navHref({ city: "רחובות", contact: c(null, null, "הרצל 12, רחובות") })).toBe(`https://waze.com/ul?q=${encodeURIComponent("הרצל 12, רחובות")}&navigate=yes`);
-    expect(navHref({ city: null, contact: c(null, null, "a&b=c #1") })).toBe("https://waze.com/ul?q=a%26b%3Dc%20%231&navigate=yes");
-    expect(navHref({ city: "חדרה", contact: c("+972541234567", "היי") })).toBe(`https://waze.com/ul?q=${encodeURIComponent("חדרה")}&navigate=yes`);
-    expect(navHref({ city: "חדרה", contact: null })).toBe(`https://waze.com/ul?q=${encodeURIComponent("חדרה")}&navigate=yes`);
+  it("navigate: Google Maps from here to the address, else to the city; nothing without either", () => {
+    const g = (q: string) => `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(q)}`;
+    expect(navHref({ city: "רחובות", contact: c(null, null, "הרצל 12, רחובות") })).toBe(g("הרצל 12, רחובות"));
+    expect(navHref({ city: null, contact: c(null, null, "a&b=c #1") })).toBe(g("a&b=c #1"));
+    expect(navHref({ city: "חדרה", contact: c("+972541234567", "היי") })).toBe(g("חדרה"));
+    expect(navHref({ city: "חדרה", contact: null })).toBe(g("חדרה"));
     expect(navHref({ city: null, contact: null })).toBeNull();
+    expect(navHref({ city: "חדרה", contact: null })).not.toContain("origin=");
   });
+
 
 });

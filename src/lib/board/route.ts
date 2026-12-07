@@ -3,7 +3,7 @@ import type { BoardFind } from "./types";
 // A Google Maps driving route through the stops in the order the member tapped them.
 // Same contract as the Maayan app's `buildGoogleMapsRoute`: no `origin`, so Maps starts from
 // the phone's location; the last stop is the destination, the rest are ordered waypoints.
-// Waze is not offered here: its links take one destination only.
+// One stop is the single navigate button; several are the pickup route.
 
 /** Google's universal URL takes at most 9 waypoints + the destination. */
 export const MAX_ROUTE_STOPS = 10;

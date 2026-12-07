@@ -40,7 +40,7 @@ npm run test:int      # integration tests against the local stack
   text. The PII guard rejects them (and phones) in every field; don't weaken it to pass data.
   The exceptions (owner, 2026-12-07): a seller's phone in `contact.phone` and the pickup address
   in `contact.address` → `find_contacts`, readable by members, deleted on leaving the board or
-  after 14 days, shown only as buttons (WhatsApp/call/Waze), never in `finds`, the API reads or
+  after 14 days, shown only as buttons (WhatsApp/call/navigate), never in `finds`, the API reads or
   the logs.
 - The board sends nothing: the WhatsApp/call buttons only open the member's own app with
   YOTIS's draft typed in. "Listing found" ≠ "available".

@@ -21,7 +21,7 @@ export const NavIcon = () => (
 
 /**
  * WhatsApp (with YOTIS's draft typed in) and call. Opens the member's own app; the board sends
- * nothing. Navigate opens Waze to the pickup address. Each button hides when its data is missing;
+ * nothing. Navigate opens Google Maps to the pickup address (else the city). Each button hides when its data is missing;
  * nothing at all → nothing rendered.
  */
 export function ContactButtons({ find, compact = false }: { find: BoardFind; compact?: boolean }) {
@@ -51,7 +51,7 @@ export function ContactButtons({ find, compact = false }: { find: BoardFind; com
       )}
       {nav && (
         // on a card it is always a square icon, like the call button beside WhatsApp; solid blue = a real address
-        <a className={`cta${compact ? " sq" : ""}${exact ? " exact" : ""}`} href={nav} target="_blank" rel="noopener noreferrer" onClick={stop} aria-label={exact ? "ניווט לאיסוף בוויז" : `ניווט בוויז ל${find.city} (אין כתובת מדויקת)`} title={exact ? "ניווט לכתובת האיסוף" : `ניווט ל${find.city}, אין כתובת מדויקת`}>
+        <a className={`cta${compact ? " sq" : ""}${exact ? " exact" : ""}`} href={nav} target="_blank" rel="noopener noreferrer" onClick={stop} aria-label={exact ? "ניווט לאיסוף ב־Google Maps" : `ניווט ב־Google Maps ל${find.city} (אין כתובת מדויקת)`} title={exact ? "ניווט לכתובת האיסוף" : `ניווט ל${find.city}, אין כתובת מדויקת`}>
           <NavIcon />
           {compact ? null : exact ? "ניווט לכתובת" : `ניווט ל${find.city}`}
         </a>

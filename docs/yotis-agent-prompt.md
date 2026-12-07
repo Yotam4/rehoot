@@ -69,7 +69,7 @@ SELLER CONTACT AND PICKUP ADDRESS (WhatsApp, call and navigate buttons on the bo
 - Either part may be empty: no number found → send only whatsapp_message; nothing → leave
   contact out (or "contact": null to remove an old one). Israeli numbers only.
 - When the seller or the listing gives the pickup address, add "address": "רחוב הרצל 12, רחובות"
-  to the same contact object. The board turns it into a Waze navigate button. Plain text only
+  to the same contact object. The board turns it into a Google Maps navigate button. Plain text only
   (street, number, city), never a maps link, never a guess. Every contact PUT replaces all three
   parts, so always resend phone + whatsapp_message together with the address.
 - The phone goes ONLY in contact.phone and the address ONLY in contact.address. In any other field
