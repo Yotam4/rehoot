@@ -26,10 +26,12 @@ export const NavIcon = () => (
  */
 export function ContactButtons({ find, compact = false }: { find: BoardFind; compact?: boolean }) {
   const c = find.contact;
-  if (!c || find.state.status !== "active") return null;
-  const wa = whatsappHref(c);
-  const tel = telHref(c);
-  const nav = navHref(c);
+  if (find.state.status !== "active") return null;
+  const wa = c && whatsappHref(c);
+  const tel = c && telHref(c);
+  // navigate shows on every item: to YOTIS's pickup address, else to the item's city
+  const nav = navHref(find);
+  const exact = !!c?.address;
   if (!wa && !tel && !nav) return null;
   const stop = (e: React.MouseEvent) => e.stopPropagation();
   return (
@@ -37,7 +39,7 @@ export function ContactButtons({ find, compact = false }: { find: BoardFind; com
       {wa && (
         <a className="cta wa" href={wa} target="_blank" rel="noopener noreferrer" onClick={stop}>
           <WaIcon />
-          {c.phone ? "וואטסאפ למוכר" : "פתיחת ההודעה בוואטסאפ"}
+          {c?.phone ? "וואטסאפ למוכר" : "פתיחת ההודעה בוואטסאפ"}
         </a>
       )}
       {tel && (
@@ -48,9 +50,10 @@ export function ContactButtons({ find, compact = false }: { find: BoardFind; com
         </a>
       )}
       {nav && (
-        <a className={`cta${compact && wa ? " sq" : ""}`} href={nav} target="_blank" rel="noopener noreferrer" onClick={stop} aria-label="ניווט לאיסוף בוויז">
+        // on a card it is always a square icon, like the call button beside WhatsApp
+        <a className={`cta${compact ? " sq" : ""}`} href={nav} target="_blank" rel="noopener noreferrer" onClick={stop} aria-label={exact ? "ניווט לאיסוף בוויז" : `ניווט בוויז ל${find.city} (אין כתובת מדויקת)`} title={exact ? "ניווט לכתובת האיסוף" : `ניווט ל${find.city}, אין כתובת מדויקת`}>
           <NavIcon />
-          {compact && wa ? null : "ניווט"}
+          {compact ? null : exact ? "ניווט" : `ניווט ל${find.city}`}
         </a>
       )}
     </div>

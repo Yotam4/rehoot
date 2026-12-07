@@ -147,19 +147,21 @@ function SheetBody({ find, onClose }: { find: BoardFind; onClose: () => void }) 
           {[find.city, `מקור: ${find.source_site}`, find.listed_at && `עלתה ${ago(find.listed_at, now)}`].filter(Boolean).join(" · ")}
         </p>
 
-        {find.contact && active && (
+        {active && (find.contact || find.city) && (
           <div className="sec">
-            <h4>יצירת קשר עם המוכר</h4>
-            {find.contact.wa_message && (
+            <h4>{find.contact ? "יצירת קשר עם המוכר" : "ניווט"}</h4>
+            {find.contact?.wa_message && (
               <>
                 <p className="note" style={{ margin: "0 0 6px" }}>ההודעה שיותיס הכין. היא נפתחת בוואטסאפ ואפשר לערוך אותה לפני ששולחים:</p>
                 <blockquote className="draft" style={{ marginBottom: 10 }}>{find.contact.wa_message}</blockquote>
               </>
             )}
             <ContactButtons find={find} />
-            {find.contact.address && <p className="note">הניווט נפתח בוויז עם הכתובת שיותיס מצא. כדאי לוודא אותה מול המוכר.</p>}
-            {!find.contact.phone && find.contact.wa_message && <p className="note">יותיס לא מצא מספר. הוואטסאפ ייפתח עם ההודעה ותבחרו למי לשלוח.</p>}
-            <p className="note">הלוח לא שולח כלום. הפרטים יימחקו כשהפריט יוצא מהלוח, ולכל המאוחר {when(find.contact.expires_at, now)}.</p>
+            {find.contact && !find.contact.phone && find.contact.wa_message && <p className="note">יותיס לא מצא מספר. הוואטסאפ ייפתח עם ההודעה ותבחרו למי לשלוח.</p>}
+            <p className="note">
+              {find.contact?.address ? "הניווט נפתח בוויז עם הכתובת שיותיס מצא. כדאי לוודא אותה מול המוכר." : `אין עדיין כתובת מדויקת, אז הניווט מוביל ל${find.city}. כשיותיס ימצא כתובת, הכפתור יוביל אליה.`}
+            </p>
+            {find.contact && <p className="note">הלוח לא שולח כלום. הפרטים יימחקו כשהפריט יוצא מהלוח, ולכל המאוחר {when(find.contact.expires_at, now)}.</p>}
           </div>
         )}
 

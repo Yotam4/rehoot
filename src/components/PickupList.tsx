@@ -8,12 +8,20 @@ import { Photo } from "@/components/board/bits";
 import { memberOf, nameOf, useBoard } from "@/components/board/context";
 import { NavIcon, WaIcon } from "@/components/board/ContactButtons";
 import { chatHref, navHref } from "@/lib/board/contact";
-import { MAX_ROUTE_STOPS, mapsRouteHref, stopOf } from "@/lib/board/route";
-import { useLongPress } from "@/lib/hooks/useLongPress";
-import { toast } from "sonner";
+import { stopOf } from "@/lib/board/route";
+import { RouteProvider, useRoute } from "@/components/route/Route";
 
 export function PickupList({ finds }: { finds: BoardFind[] }) {
+  return (
+    <RouteProvider finds={groupForPickup(finds).flatMap((g) => g.finds)}>
+      <Pickup finds={finds} />
+    </RouteProvider>
+  );
+}
+
+function Pickup({ finds }: { finds: BoardFind[] }) {
   const { members, now, open } = useBoard();
+  const { active: routing, stops, toggle, hold } = useRoute();
   const [picked, setPicked] = useState("any");
   const all = groupForPickup(finds).flatMap((g) => g.finds);
   // only people who hold or wrote about something here; a person who drops out resets the filter
@@ -21,28 +29,11 @@ export function PickupList({ finds }: { finds: BoardFind[] }) {
   const person = people.some((p) => p.m.id === picked) ? picked : "any";
   const groups = groupForPickup(finds.filter((f) => byPerson(f, person)));
 
-  // Route mode (like the Maayan app): hold an item = stop 1, then each tap adds the next stop.
-  // Tapping a numbered item takes it out and the rest renumber. null = not building a route.
-  const [route, setRoute] = useState<string[] | null>(null);
-  const byId = new Map(all.map((f) => [f.source_id, f]));
-  const stops = (route ?? []).filter((id) => byId.has(id)); // an item that left the board drops out
-  const toggle = (id: string) => {
-    const f = byId.get(id);
-    if (!f) return;
-    const cur = route ?? [];
-    if (cur.includes(id)) return setRoute(cur.filter((x) => x !== id));
-    if (!stopOf(f)) return toast("לפריט הזה אין כתובת ולא עיר, אז אי אפשר לנווט אליו");
-    if (stops.length >= MAX_ROUTE_STOPS) return toast(`עד ${MAX_ROUTE_STOPS} עצירות בניווט אחד`);
-    setRoute([...cur, id]);
-  };
-  const hold = useLongPress((el) => toggle(el.dataset.id!));
-  const href = mapsRouteHref(stops.map((id) => stopOf(byId.get(id)!)!));
-  const inexact = stops.filter((id) => !stopOf(byId.get(id)!)!.exact).length;
   return (
     <div className="pad">
       <h1 className="pagetitle">סבב איסוף</h1>
       <p className="meta" style={{ marginBottom: 18 }}>
-        {route
+        {routing
           ? "הקישו על הפריטים לפי סדר האיסוף. הקשה על מספר מוציאה אותו מהמסלול."
           : "מציאות שמישהו כבר עליהן, לפי אזור. לחיצה ארוכה על פריט מתחילה מסלול ניווט."}
       </p>
@@ -77,7 +68,7 @@ export function PickupList({ finds }: { finds: BoardFind[] }) {
             </p>
             {g.finds.map((f) => {
               const chat = chatHref(f.contact);
-              const nav = navHref(f.contact);
+              const nav = navHref(f);
               const n = stops.indexOf(f.source_id) + 1;
               const stop = stopOf(f);
               return (
@@ -86,20 +77,20 @@ export function PickupList({ finds }: { finds: BoardFind[] }) {
                     className="row hold"
                     data-id={f.source_id}
                     {...hold}
-                    onClick={() => (route ? toggle(f.source_id) : open(f.source_id))}
-                    aria-pressed={route ? n > 0 : undefined}
-                    aria-label={route ? `${f.title}${n ? `, עצירה ${n}` : ""}${stop && !stop.exact ? ", לפי עיר בלבד" : ""}` : undefined}
+                    onClick={() => (routing ? toggle(f.source_id) : open(f.source_id))}
+                    aria-pressed={routing ? n > 0 : undefined}
+                    aria-label={routing ? `${f.title}${n ? `, עצירה ${n}` : ""}${stop && !stop.exact ? ", לפי עיר בלבד" : ""}` : undefined}
                   >
                     <span className="th">{f.photos.length ? <Photo find={f} /> : null}</span>
                     <span className="t">
                       {f.title}
                       <span>
-                        {route && !stop
+                        {routing && !stop
                           ? "אין כתובת ולא עיר"
-                          : [f.city, route && stop && !stop.exact ? "עיר בלבד" : route && stop ? "יש כתובת" : null, nameOf(members, f.state.claimed_by), f.car_fit && CAR_SHORT[f.car_fit]].filter(Boolean).join(" · ")}
+                          : [f.city, routing && stop && !stop.exact ? "עיר בלבד" : routing && stop ? "יש כתובת" : null, nameOf(members, f.state.claimed_by), f.car_fit && CAR_SHORT[f.car_fit]].filter(Boolean).join(" · ")}
                       </span>
                     </span>
-                    {route ? (
+                    {routing ? (
                       <span className={`stopn${n ? " on" : ""}`} aria-hidden="true">
                         {n || ""}
                       </span>
@@ -108,12 +99,12 @@ export function PickupList({ finds }: { finds: BoardFind[] }) {
                     )}
                   </button>
                   {/* just the chat with the seller, no draft: to coordinate the pickup */}
-                  {!route && chat && (
+                  {!routing && chat && (
                     <a className="cta wa sq" href={chat} target="_blank" rel="noopener noreferrer" aria-label={`וואטסאפ למוכר: ${f.title}`}>
                       <WaIcon />
                     </a>
                   )}
-                  {!route && nav && (
+                  {!routing && nav && (
                     <a className="cta sq" href={nav} target="_blank" rel="noopener noreferrer" aria-label={`ניווט לאיסוף בוויז: ${f.title}`}>
                       <NavIcon />
                     </a>
@@ -124,29 +115,6 @@ export function PickupList({ finds }: { finds: BoardFind[] }) {
           </section>
         );
       })}
-      {route && <div style={{ height: 110 }} aria-hidden="true" />}
-      {route && (
-        <div className="routebar" role="region" aria-label="מסלול ניווט">
-          <p className="meta" aria-live="polite">
-            {stops.length === 0 ? "עוד לא נבחרו עצירות" : stops.length === 1 ? "עצירה אחת" : `${stops.length} עצירות`}
-            {inexact ? ` · ${inexact === 1 ? "אחת לפי עיר בלבד" : `${inexact} לפי עיר בלבד`}` : ""}
-          </p>
-          <div className="acts">
-            {href ? (
-              <a className="claim" href={href} target="_blank" rel="noopener noreferrer">
-                ניווט ב־Google Maps
-              </a>
-            ) : (
-              <button className="claim" disabled>
-                ניווט ב־Google Maps
-              </button>
-            )}
-            <button className="ghost" onClick={() => setRoute(null)}>
-              ביטול
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -204,7 +204,13 @@ check("card: WhatsApp opens the seller's chat with the draft", waHref === `https
 check("card: square call button dials the number", (await sofa.getByRole("link", { name: "חיוג למוכר" }).getAttribute("href")) === "tel:+972541234567");
 const wazeHref = `https://waze.com/ul?q=${encodeURIComponent("רחוב הרצל 12, רחובות (דוגמה)")}&navigate=yes`;
 check("card: square navigate button opens Waze to the address", (await sofa.getByRole("link", { name: "ניווט לאיסוף בוויז" }).getAttribute("href")) === wazeHref);
-check("no address: no navigate button", (await N.locator(".cardx", { hasText: "מנורת עמידה" }).getByRole("link", { name: "ניווט לאיסוף בוויז" }).count()) === 0);
+check("no address: the navigate icon goes to the city and says so", (await N.locator(".cardx", { hasText: "מנורת עמידה" }).getByRole("link", { name: /ניווט בוויז להוד השרון \(אין כתובת מדויקת\)/ }).getAttribute("href")) === `https://waze.com/ul?q=${encodeURIComponent("הוד השרון")}&navigate=yes`);
+{
+  // every active sample card has a city, so each gets a navigate icon (an item with no city has none)
+  const samples = N.locator(".cardx", { hasText: "דוגמה" }).filter({ has: N.locator(".foot") }).filter({ has: N.locator(".body > .meta", { hasText: /תל אביב|חדרה|הוד השרון/ }) });
+  const withNav = samples.filter({ has: N.locator(".contactbar a[aria-label*='ניווט']") });
+  check("every active sample card has a navigate icon", (await samples.count()) > 3 && (await withNav.count()) === (await samples.count()), `${await withNav.count()}/${await samples.count()}`);
+}
 check("the address is never shown as text", !(await N.locator("body").innerText()).includes("הרצל"));
 check("the number is never shown as text", !(await N.locator("body").innerText()).match(/054.?123.?4567|972541234567/));
 const lamp = N.locator(".cardx", { hasText: "מנורת עמידה" });
